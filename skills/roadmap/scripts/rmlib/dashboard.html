@@ -588,7 +588,11 @@ try { const t = JSON.parse(localStorage.getItem("rm-theme"));
   /* ---- plan 57: simplified views (Vercel design rules) ------------------
      One home per fact, monochrome with state colour only beside a text cue,
      no badges for ordinary metadata, spacing instead of boxes. */
-  .dot.lg-done, .dot.lg-plan, .dot.lg-build, .dot.lg-gate, .dot.lg-review { background:var(--line); }
+  .dot.lg-plan, .dot.lg-build, .dot.lg-gate, .dot.lg-review { background:var(--line); }
+  /* plan 64: done rows carry a green check (glyph + "done" label), so
+     completion reads at a glance without leaning on colour alone. */
+  .dot.lg-done { width:auto; height:auto; border-radius:0; background:none;
+    margin-top:0; color:var(--done); font-size:13px; font-weight:700; line-height:21px; }
   .state { font-size:12px; color:var(--muted); white-space:nowrap; }
   .mark { font-size:12px; color:var(--blocked); white-space:nowrap; }
   .mark.soft { color:var(--wait); }
@@ -922,7 +926,12 @@ function itemRow(it){
   const row = el("div","item");
   const fly = inFlight(it);
   const href = "#/plan/"+it.id;
-  row.appendChild(el("span","dot "+lg(it)));
+  const dot = el("span","dot "+lg(it));
+  if(lg(it) === "lg-done"){
+    dot.textContent = "✓"; dot.title = "done";
+    dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "done");
+  }
+  row.appendChild(dot);
   const title = el("span","title");
   title.appendChild(txt("span","num", it.displayId || "#"+it.id));
   const t = el("span","t");

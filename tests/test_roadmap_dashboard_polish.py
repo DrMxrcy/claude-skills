@@ -412,3 +412,46 @@ def test_theme_toggle_is_remembered_and_storage_safe(dashboard):
     import re
     raw = [m.start() for m in re.finditer(r"localStorage\.(get|set)Item", body)]
     assert len(raw) == 3      # head theme read + store.get + store.set
+
+
+# ---- plan 64: done rows get a green check, not the neutral grey dot --------
+
+def _rules(css):
+    """(selector list, declarations) for every flat rule, in source order."""
+    import re
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    out = []
+    for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        sels = [s.strip() for s in sel.split(",")]
+        props = dict((k.strip(), v.strip()) for k, v in
+                     (d.split(":", 1) for d in decl.split(";") if ":" in d))
+        out.append((sels, props))
+    return out
+
+
+def _cascade(css, selector, prop):
+    """Last value of `prop` among rules that name `selector` exactly."""
+    val = None
+    for sels, props in _rules(css):
+        if selector in sels and prop in props:
+            val = props[prop]
+    return val
+
+
+def test_done_rows_show_green_check_not_grey_dot(dashboard):
+    body, js = _script(dashboard)
+    css = body[body.index("<style>"):body.index("</style>")]
+    # a done row's marker is a green check, no grey disc behind it
+    assert _cascade(css, ".dot.lg-done", "color") == "var(--done)"
+    assert _cascade(css, ".dot.lg-done", "background") in ("none", "transparent")
+    # plan, build, gate and review rows keep plan 57's neutral dot
+    for g in ("plan", "build", "gate", "review"):
+        assert _cascade(css, ".dot.lg-" + g, "background") == "var(--line)", g
+    # --done is a real token in every theme, so the check is green in both
+    _, light, dark, auto_dark = _themes(dashboard)
+    assert light["done"] and dark["done"] and auto_dark["done"]
+    # non-colour cue: the done marker carries a check glyph and says "done"
+    row = js[js.index("function itemRow"):js.index("function acceptanceBlock")]
+    assert '"lg-done"' in row and "✓" in row
+    assert 'title = "done"' in row
+    assert 'setAttribute("aria-label", "done")' in row

@@ -53,7 +53,7 @@ _Full work log — every item, including internal/dev work. The curated public c
 - Dashboard: header too tall, panels not collapsible, trunk health shows every past run as a red chip
 - adversarial-review: diff target caps context before redaction, so a secret cut at the cap can leak a prefix
 - test_agy_cli_plugin_validate expects [ok] but agy 1.4.6 prints Validation passed
-- (pending) Dashboard: completed items show the same grey dot as planned ones, so done work is not recognisable at a glance
+- Dashboard: completed items show the same grey dot as planned ones, so done work is not recognisable at a glance
 
 ### ⚡ Improved
 - Agent fleet slimmed per fold-subagents guidance, gated on golden-task evals
