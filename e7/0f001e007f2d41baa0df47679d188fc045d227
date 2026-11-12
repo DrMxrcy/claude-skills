@@ -1,0 +1,31 @@
+tests/test_roadmap_dashboard_polish.py
+  s_77abeb8432ceaf::t_eed52f2e9603fb 415-457
+skills/roadmap/scripts/rmlib/dashboard.html
+  s_77abeb8432ceaf::t_ff8d03499590f2 595
+  s_77abeb8432ceaf::t_9250cb1d9a6a8d 929-934
+  s_77abeb8432ceaf::t_fce44348207283 591-594
+.roadmap/config.json
+  s_77abeb8432ceaf::t_f4082c8557698b 651
+.roadmap/plans/064-dashboard-completed-items-show-the-same-grey-dot-as-planned-ones-so-done-work-is-not-recognisable-at-a-glance.md
+  s_77abeb8432ceaf::t_866fc4345ca734 6,24,26,28,30,34-39
+CHANGELOG.internal.md
+  s_77abeb8432ceaf::t_2abf1149f548d3 56
+ROADMAP.md
+  s_77abeb8432ceaf::t_6547db38adb74d 25,41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e70f001e007f2d41baa0df47679d188fc045d227",
+  "prompts": {},
+  "sessions": {
+    "s_77abeb8432ceaf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7f89a197-a12a-4b81-b7a0-9f122cd2d6d3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
