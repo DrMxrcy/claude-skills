@@ -1,7 +1,7 @@
 {
   "project": "claude-skills",
   "currentVersion": "0.19.0",
-  "nextId": 64,
+  "nextId": 65,
   "items": [
     {
       "id": 1,
@@ -633,6 +633,14 @@
       "version": "0.19.0",
       "file": "plans/063-upstream-statewide-adversarial-review-runner-changes-parallel-measured-usage-repo-doc-deny-limit-classify.md",
       "audience": "internal"
+    },
+    {
+      "id": 64,
+      "slug": "dashboard-completed-items-show-the-same-grey-dot-as-planned-ones-so-done-work-is-not-recognisable-at-a-glance",
+      "title": "Dashboard: completed items show the same grey dot as planned ones, so done work is not recognisable at a glance",
+      "type": "bug",
+      "version": "0.19.0",
+      "file": "plans/064-dashboard-completed-items-show-the-same-grey-dot-as-planned-ones-so-done-work-is-not-recognisable-at-a-glance.md"
     }
   ],
   "settings": {
