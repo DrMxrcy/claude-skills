@@ -1,0 +1,31 @@
+skills/roadmap/references/state-model.md
+  s_e15da335b244ea::t_70a51e903b5672 93
+skills/roadmap/scripts/rmlib/branches.py
+  s_c5f9ca4c89b93c::t_c779f6f6f6b73e 583-590,659-662,689-690
+tests/test_roadmap_worktrees.py
+  s_c5f9ca4c89b93c::t_0cd078587484e8 146-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f09f0aa2e2f2fac550f5ea7637605f7155f1c5cf",
+  "prompts": {},
+  "sessions": {
+    "s_c5f9ca4c89b93c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77ad2412-08e4-4053-b5bf-fc6d2d8438bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    },
+    "s_e15da335b244ea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "949b273b-1aa0-4d61-b156-4ebd57edca3c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
