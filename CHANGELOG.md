@@ -31,7 +31,7 @@
 
 _Plus behind-the-scenes performance and reliability work._
 
-## v0.19.0 — (in progress)
+## v0.19.0 — 2026-11-26
 
 ### ✨ New
 - Built-but-unmerged work shows its real state instead of 0%.

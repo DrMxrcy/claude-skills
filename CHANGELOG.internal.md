@@ -36,7 +36,7 @@ _Full work log — every item, including internal/dev work. The curated public c
 - (pending) Adds a council of installed agent CLIs that reviews each plan before build and each diff before merge.
 - (pending) OpenCode install target: roadmap and adversarial-review in ~/.config/opencode
 
-## v0.19.0 — (in progress)
+## v0.19.0 — 2026-11-26
 
 ### ✨ New
 - Adversarial review skill: multi-CLI review with triage from Claude Code
@@ -47,7 +47,7 @@ _Full work log — every item, including internal/dev work. The curated public c
 - Upstream statewide roadmap changes: changelog repo rules, summary+bullets style, T3 Orchestrator V2 routing
 - Upstream statewide adversarial-review runner changes: --parallel, measured usage, repo doc deny, limit classify
 - Multi-worktree observability: extend status --worktrees with detached/dirty/unique-commit, claim, gate and stale state
-- (pending) Opt-in multi-item reservation with lease tokens before worktree dispatch
+- Opt-in multi-item reservation with lease tokens before worktree dispatch
 
 ### 🐛 Fixed
 - bug --found-in writes the Fix step before refusing a claim held by another owner

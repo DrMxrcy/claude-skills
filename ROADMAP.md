@@ -1,13 +1,14 @@
 # 🗺️ Roadmap: claude-skills
 
 ## 💡 Idea Incubator
+- Clear a claim's token-holder copies in other worktrees ([notes](.roadmap/notes/2026-11-26-clear-a-claim-s-token-holder-copies-in-other-worktrees.md))
 - Report-only runner and skill capability preflight per lane ([notes](.roadmap/notes/2026-11-26-report-only-runner-and-skill-capability-preflight-per-lane.md))
 - agy plugin: agy 1.4.6 ignores plugin commands and truncates roadmap SKILL.md past 24000 bytes ([notes](.roadmap/notes/2026-10-29-agy-plugin-agy-1-4-6-ignores-plugin-commands-and-truncates-roadmap-skill-md-past-24000-bytes.md))
 - Upgrade must not write into a gitignored scripts dir without git add -f or a refusal
 <!-- Free-form; sync never rewrites this region. ONE bullet per idea (`roadmap.py idea`).
      Long write-ups (brainstorms, review findings) go to .roadmap/notes/ files and get linked. -->
 <!-- roadmap:auto:start -->
-**Current version: v0.19.0**
+**Current version: v0.20.0**
 
 ## 📊 Versions
 
@@ -23,26 +24,7 @@
 
 ### [x] v0.18.0 — 100% · 6 items · shipped 2026-10-21 ([history](CHANGELOG.internal.md))
 
-### [ ] v0.19.0 — 97%
-- [x] **#29 Adversarial review skill: multi-CLI review with triage from Claude Code** `feature` — 100% ([plan](.roadmap/plans/029-adversarial-review-skill-multi-cli-review-with-triage-from-claude-code.md))
-- [x] **#30 Honest in-flight tracking: claim branch/stage/verdict per item, branch progress and stage filters in status and dashboard** `feature` — 100% ([plan](.roadmap/plans/030-honest-in-flight-tracking-claim-branch-stage-verdict-per-item-branch-progress-and-stage-filters-in-status-and-dashboard.md))
-- [x] **#31 Dashboard: trunk plus branches always the default view, URL in every refresh log line, and full pages for each plan and idea** `feature` — 100% ([plan](.roadmap/plans/031-dashboard-trunk-plus-branches-always-the-default-view-url-in-every-refresh-log-line-and-full-pages-for-each-plan-and-idea.md))
-- [x] **#51 bug --found-in writes the Fix step before refusing a claim held by another owner** `bug` — 100% ([plan](.roadmap/plans/051-bug-found-in-writes-the-fix-step-before-refusing-a-claim-held-by-another-owner.md))
-- [x] **#52 Leftovers: note error suggests a missing --audience flag; board copy commands lack the project under serve --all; board filters shared across projects** `bug` — 100% ([plan](.roadmap/plans/052-leftovers-note-error-suggests-a-missing-audience-flag-board-copy-commands-lack-the-project-under-serve-all-board-filters-shared-across-projects.md))
-- [x] **#54 Chunked whole-repo review with model.md baseline, openusage budgeting, and resumable coverage** `feature` — 100% ([plan](.roadmap/plans/054-chunked-whole-repo-review-with-model-md-baseline-openusage-budgeting-and-resumable-coverage.md))
-- [x] **#55 Dashboard: header too tall, panels not collapsible, trunk health shows every past run as a red chip** `bug` — 100% ([plan](.roadmap/plans/055-dashboard-header-too-tall-panels-not-collapsible-trunk-health-shows-every-past-run-as-a-red-chip.md))
-- [x] **#56 Fleet fold review: eval gate, keep-or-fold policy, merge spec pass, drop Explore** `refactor` — 100% ([plan](.roadmap/plans/056-fleet-fold-review-eval-gate-keep-or-fold-policy-merge-spec-pass-drop-explore.md))
-- [x] **#59 Single adversarial review: /single-adversarial-review runs one reviewer on the host's own model** `feature` — 100% ([plan](.roadmap/plans/059-single-adversarial-review-single-adversarial-review-runs-one-reviewer-on-the-host-s-own-model.md))
-- [x] **#60 adversarial-review: diff target caps context before redaction, so a secret cut at the cap can leak a prefix** `bug` — 100% ([plan](.roadmap/plans/060-adversarial-review-diff-target-caps-context-before-redaction-so-a-secret-cut-at-the-cap-can-leak-a-prefix.md))
-- [x] **#61 test_agy_cli_plugin_validate expects [ok] but agy 1.4.6 prints Validation passed** `bug` — 100% ([plan](.roadmap/plans/061-test-agy-cli-plugin-validate-expects-ok-but-agy-1-4-6-prints-validation-passed.md))
-- [x] **#62 Upstream statewide roadmap changes: changelog repo rules, summary+bullets style, T3 Orchestrator V2 routing** `feature` — 100% ([plan](.roadmap/plans/062-upstream-statewide-roadmap-changes-changelog-repo-rules-summary-bullets-style-t3-orchestrator-v2-routing.md))
-- [x] **#63 Upstream statewide adversarial-review runner changes: --parallel, measured usage, repo doc deny, limit classify** `feature` — 100% ([plan](.roadmap/plans/063-upstream-statewide-adversarial-review-runner-changes-parallel-measured-usage-repo-doc-deny-limit-classify.md))
-- [x] **#64 Dashboard: completed items show the same grey dot as planned ones, so done work is not recognisable at a glance** `bug` — 100% ([plan](.roadmap/plans/064-dashboard-completed-items-show-the-same-grey-dot-as-planned-ones-so-done-work-is-not-recognisable-at-a-glance.md))
-- [x] **#65 Faster orient and sync hooks: skip byte-identical writes, one status per orient** `chore` — 100% ([plan](.roadmap/plans/065-faster-orient-and-sync-hooks-skip-byte-identical-writes-one-status-per-orient.md))
-- [x] **#66 Per-session digest cursor: one session must not consume another session's unread digest events** `bug` — 100% ([plan](.roadmap/plans/066-per-session-digest-cursor-one-session-must-not-consume-another-session-s-unread-digest-events.md))
-- [x] **#67 Multi-worktree observability: extend status --worktrees with detached/dirty/unique-commit, claim, gate and stale state** `feature` — 100% ([plan](.roadmap/plans/067-multi-worktree-observability-extend-status-worktrees-with-detached-dirty-unique-commit-claim-gate-and-stale-state.md))
-- [ ] **#68 Opt-in multi-item reservation with lease tokens before worktree dispatch** `feature` — 0% ([plan](.roadmap/plans/068-opt-in-multi-item-reservation-with-lease-tokens-before-worktree-dispatch.md))
-- [x] **#69 Plan slugs are uncapped, so stacked follow-up titles can exceed the 255-byte filename limit** `bug` — 100% ([plan](.roadmap/plans/069-plan-slugs-are-uncapped-so-stacked-follow-up-titles-can-exceed-the-255-byte-filename-limit.md))
+### [x] v0.19.0 — 100% · 19 items · shipped 2026-11-26 ([history](CHANGELOG.internal.md))
 
 ### [ ] v0.20.0 — 57%
 - [x] **#27 Parallel-safe roadmap builds: per-item worktrees, fresh-session orchestration, pending-decision handoff and per-item token spend** `feature` — 100% ([plan](.roadmap/plans/027-parallel-safe-roadmap-builds-per-item-worktrees-fresh-session-orchestration-pending-decision-handoff-and-per-item-token-spend.md))

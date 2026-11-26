@@ -1,6 +1,6 @@
 {
   "project": "claude-skills",
-  "currentVersion": "0.19.0",
+  "currentVersion": "0.20.0",
   "nextId": 70,
   "items": [
     {
@@ -694,7 +694,7 @@
     "gitTagOnRelease": false
   },
   "skillVersion": "0.17.0",
-  "last_seen_sha": "b1b36de99b6c6084da32ac2bd2949009e3056a72",
+  "last_seen_sha": "4b3ae62d0babc9944ed551712d2dcab1e349bbcb",
   "versionDates": {
     "0.14.1": "2026-07-22",
     "0.14.2": "2026-07-22",
@@ -702,7 +702,8 @@
     "0.16.0": "2026-08-20",
     "0.17.0": "2026-08-21",
     "0.18.0": "2026-10-21",
-    "0.21.0": "2026-10-25"
+    "0.21.0": "2026-10-25",
+    "0.19.0": "2026-11-26"
   },
   "releaseNotes": {
     "0.17.0": "Trust, but verify: finished steps can now carry proof of the tests that passed, release dates always match when work really wrapped, and your setup stays tidy across every AI coder you use.",

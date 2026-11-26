@@ -3,7 +3,7 @@ id: 68
 title: Opt-in multi-item reservation with lease tokens before worktree dispatch
 type: feature
 version: 0.19.0
-status: planned
+status: done
 created: 2026-11-26
 ---
 
@@ -29,5 +29,11 @@ created: 2026-11-26
 - **Fails if:** a claim write happens outside the lock; a plan file is partially written; single-session flows need new flags.
 
 ## 🚶 Step-by-Step Checklist
-- [ ] Step 1: Lock + compare-and-set around claim writes; race test -> target: 20/20 single-winner runs
-- [ ] Step 2: Lease token, `--expect-rev`, `settings.multiActive`, docs -> target: token/expiry/rev tests and full suite green
+- [x] Step 1: Lock + compare-and-set around claim writes; race test -> target: 20/20 single-winner runs
+  > evidence: executor (opus) 606a02c + 0435835 + cb8392b merged: claimlock.py clone-local lock (git common dir, re-entrant per lock file, refuses temp fallback inside git), every plan-file rewrite under it, lease token, --expect-rev hex sha only. Spec scout (haiku): all MET, settings.multiActive DEFERRED by ruling. Quality verifier (sonnet) PARTIAL -> fixed (per-file re-entrancy, no temp lock inside git, lease rule on --clear). Opus second verifier PARTIAL -> lost update from accept/ruling/wait fixed red-first (4 failed -> green); race 20/20 single winner across 2 worktrees. Known limitation documented: --clear does not clear a token-holder copy in another worktree. Parent: pytest tests/ -q 1148 passed, 1 skipped (2026-11-26)
+- [x] Step 2: Lease token, `--expect-rev`, `settings.multiActive`, docs -> target: token/expiry/rev tests and full suite green
+  > evidence: executor (opus) 606a02c + 0435835 + cb8392b merged: claimlock.py clone-local lock (git common dir, re-entrant per lock file, refuses temp fallback inside git), every plan-file rewrite under it, lease token, --expect-rev hex sha only. Spec scout (haiku): all MET, settings.multiActive DEFERRED by ruling. Quality verifier (sonnet) PARTIAL -> fixed (per-file re-entrancy, no temp lock inside git, lease rule on --clear). Opus second verifier PARTIAL -> lost update from accept/ruling/wait fixed red-first (4 failed -> green); race 20/20 single winner across 2 worktrees. Known limitation documented: --clear does not clear a token-holder copy in another worktree. Parent: pytest tests/ -q 1148 passed, 1 skipped (2026-11-26)
+
+## ⚖️ Rulings
+
+- **Ruling (2026-11-26, owner):** settings.multiActive deferred: nothing limits an owner to one active item today, so an opt-in switch has nothing to enable. A token-holder copy of a claim in another worktree is not cleared by --clear elsewhere (use --take there); documented, parked.
