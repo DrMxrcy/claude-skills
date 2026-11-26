@@ -250,18 +250,22 @@ def test_digest_writes_nothing_git_tracks(roadmap, repo, monkeypatch, capsys):
     assert _git(repo, "status", "--porcelain", "--ignored") == ""
     stamp = repo / ".git" / rmdigest.STAMP_FILE
     data = json.loads(stamp.read_text())
-    assert list(data) == ["::t"] and "digest" in data["::t"]   # root prefix :: owner
+    top = _git(repo, "rev-parse", "--show-toplevel").strip()
+    key = f"{top}::::t"                          # worktree :: root prefix :: owner (plan 66)
+    assert list(data) == [key] and "digest" in data[key]
     assert rmdigest.read_stamp(repo, "digest", "t") is not None
     assert rmdigest.read_stamp(repo, "digest", "someone-else") is None
 
 
 def test_stamp_is_shared_by_linked_worktrees(roadmap, repo, monkeypatch, tmp_path_factory):
+    """One stamp file for the clone; each worktree keeps its own cursor (plan 66)."""
     _fixture(roadmap, repo, monkeypatch)
     wt = tmp_path_factory.mktemp("wt") / "w"
     _git(repo, "worktree", "add", "-q", str(wt), "roadmap/4")
     assert rmdigest.stamp_path(wt).resolve() == (repo / ".git" / rmdigest.STAMP_FILE).resolve()
     rmdigest.write_stamp(wt, "digest", "t")
-    assert rmdigest.read_stamp(repo, "digest", "t") is not None
+    assert rmdigest.read_stamp(wt, "digest", "t") is not None
+    assert rmdigest.read_stamp(repo, "digest", "t") is None
     assert _git(wt, "status", "--porcelain") == ""
 
 
