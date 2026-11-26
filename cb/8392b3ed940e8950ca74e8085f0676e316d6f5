@@ -1,0 +1,29 @@
+skills/roadmap/scripts/rmlib/ops.py
+  s_c5f9ca4c89b93c::t_33bd8f3d949faf 31-33,206,279,358-359,387-390,806,1050,1084,1171,1264,1597
+skills/roadmap/scripts/rmlib/claimlock.py
+  s_c5f9ca4c89b93c::t_d2e2232e419cc8 1-112
+skills/roadmap/SKILL.md
+  s_c5f9ca4c89b93c::t_6c23470dedfe39 309
+skills/roadmap/scripts/rmlib/slots.py
+  s_c5f9ca4c89b93c::t_08b2014fc2d62f 36,510,537
+tests/test_roadmap_claim_lease.py
+  s_c5f9ca4c89b93c::t_53a2009e80a9c5 292
+  s_c5f9ca4c89b93c::t_9b23069360c51d 304
+  s_c5f9ca4c89b93c::t_7f926c3b335723 241,243,287-291,293-303,305-333
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cb8392b3ed940e8950ca74e8085f0676e316d6f5",
+  "prompts": {},
+  "sessions": {
+    "s_c5f9ca4c89b93c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77ad2412-08e4-4053-b5bf-fc6d2d8438bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
