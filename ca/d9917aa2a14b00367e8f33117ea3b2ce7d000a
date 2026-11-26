@@ -1,0 +1,32 @@
+.roadmap/config.json
+  s_c5f9ca4c89b93c::t_694c9b88ebcdac 697
+ROADMAP.md
+  s_c5f9ca4c89b93c::t_8f939cd55dccf9 26,47
+.roadmap/plans/069-plan-slugs-are-uncapped-so-stacked-follow-up-titles-can-exceed-the-255-byte-filename-limit.md
+  s_c5f9ca4c89b93c::t_694c9b88ebcdac 29-30
+  s_c5f9ca4c89b93c::t_43b6cb0927c4e7 31-32
+  s_c5f9ca4c89b93c::t_8f939cd55dccf9 6,33-34
+skills/roadmap/scripts/rmlib/core.py
+  s_c5f9ca4c89b93c::t_6f16822449210e 120-124
+  s_c5f9ca4c89b93c::t_0271639fcf1e12 45-47
+CHANGELOG.internal.md
+  s_c5f9ca4c89b93c::t_8f939cd55dccf9 60
+tests/test_roadmap_slug_cap.py
+  s_c5f9ca4c89b93c::t_899db7a7def9c1 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cad9917aa2a14b00367e8f33117ea3b2ce7d000a",
+  "prompts": {},
+  "sessions": {
+    "s_c5f9ca4c89b93c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77ad2412-08e4-4053-b5bf-fc6d2d8438bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
