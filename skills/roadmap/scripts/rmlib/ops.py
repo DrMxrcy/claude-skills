@@ -2,10 +2,15 @@
 remove/retarget/reorder/merge, release/backfill, promote, import). Top layer:
 orchestrates every lower module."""
 from __future__ import annotations
+import contextlib
+import hashlib
 import os
 import re
+import secrets
 import subprocess
 import sys
+import tempfile
+import threading
 import datetime
 from pathlib import Path
 from rmlib.core import (
@@ -19,6 +24,7 @@ from rmlib.parse import (
     template_stubs, wait_marker)
 from rmlib.parse import ACCEPT_MARKER_RE, acceptance_bullets, public_bullet  # plan 43
 from rmlib.parse import FOUND_HEADING, FOUND_SECTION_KEY, meta_ids  # plan 47
+from rmlib.parse import LEASE_FIELDS  # plan 68
 from rmlib.changelog import (
     changelog_rules, demote_tells, item_audience, lint_note, status_tells)
 from rmlib.sync import (
@@ -26,6 +32,7 @@ from rmlib.sync import (
 from rmlib.sync import is_in_flight  # plan 47
 from rmlib import branches as rmbranches
 from rmlib import owners as rmowners
+from rmlib import slots as rmslots  # plan 68: the clone-local lock
 from rmlib.report import (
     _record_last_seen_sha)
 from rmlib.incubator import (
@@ -74,6 +81,22 @@ def check_step(root: Path, plan_id: int, step: int | None,
                undo: bool = False, all_done: bool = False,
                evidence: str | None = None, tokens: int | None = None,
                force: bool = False) -> None:
+    """_check_step (the plan read-modify-write) under the clone-local claim lock
+    (plan 68): completing an item clears its claim, so it must not interleave with
+    a concurrent claim write. sync and the release gate run after the lock."""
+    with claims_locked(root):
+        _check_step(root, plan_id, step, undo=undo, all_done=all_done,
+                    evidence=evidence, tokens=tokens, force=force)
+    sync(root)
+    if not undo:
+        _record_last_seen_sha(root)
+        release_gate(root)
+
+
+def _check_step(root: Path, plan_id: int, step: int | None,
+                undo: bool = False, all_done: bool = False,
+                evidence: str | None = None, tokens: int | None = None,
+                force: bool = False) -> None:
     """Flip checklist boxes. `evidence` (ignored on --undo) is recorded under each
     step being checked as a blockquote sub-line — a form STEP_RE can never read as a
     step, so counts and generated output are untouched. `tokens` (optional, >= 0) is
@@ -149,10 +172,6 @@ def check_step(root: Path, plan_id: int, step: int | None,
         print(f"note: left {kept_waiting} waiting step(s) of plan {plan_id} unticked — "
               f"tick each once verified: roadmap.py check --plan {plan_id} --step N",
               file=sys.stderr)
-    sync(root)
-    if not undo:
-        _record_last_seen_sha(root)
-        release_gate(root)
 
 
 def acceptance_gate(cfg: dict, path: Path, plan_id: int, force: bool) -> str:
@@ -330,8 +349,185 @@ def _apply_claim(text: str, claim: dict | None) -> str:
         raise ValueError("plan file has no frontmatter block — cannot record a claim")
     keep = [ln for ln in m.group(1).splitlines() if not ln.startswith(CLAIM_PREFIX)]
     if claim:
-        keep += [f"{CLAIM_PREFIX}{f}: {claim[f]}" for f in CLAIM_FIELDS if claim.get(f)]
+        keep += [f"{CLAIM_PREFIX}{f}: {claim[f]}" for f in CLAIM_FIELDS + LEASE_FIELDS
+                 if claim.get(f)]
     return "---\n" + "\n".join(keep) + "\n---\n" + text[m.end():]
+
+
+# ---- claim lock + lease (plan 68) -------------------------------------------
+# Every claim read-validate-write runs under one exclusive lock in the git common
+# dir, shared by every checkout (worktree) of the clone — the rmlib/slots.py lock
+# under its own name. Clone-local only: another clone or host is never excluded.
+# Re-entrant within a process (bug routing nests set_claim inside its own hold).
+_CLAIMS_LOCK_NAME = "roadmap-claims"
+_CLAIMS_GUARD = threading.RLock()
+_claims_depth: dict[str, int] = {}     # lock file path -> nesting depth
+
+
+def _git_common_dir(root: Path) -> Path | None:
+    """The clone's git common dir (shared by every worktree), or None."""
+    try:
+        out = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-common-dir"],
+                             capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    common = out.stdout.strip() if out.returncode == 0 else ""
+    if not common:
+        return None
+    d = Path(common)
+    return d if d.is_absolute() else (Path(root) / d)
+
+
+def _claims_lock_path(root: Path) -> Path:
+    """The claim lock file: in the git common dir; a temp-dir file keyed by the
+    project path outside git. Inside a git checkout whose common dir cannot be
+    found, refuse rather than fall back to a lock other worktrees would not share."""
+    common = _git_common_dir(root)
+    if common is not None:
+        return (common / f"{_CLAIMS_LOCK_NAME}.lock").resolve()
+    here = Path(root).resolve()
+    if any((d / ".git").exists() for d in (here, *here.parents)):
+        raise ValueError(f"cannot find the git common dir for {here} (git rev-parse "
+                         f"--git-common-dir failed) — refusing to claim without the "
+                         f"clone-wide claim lock")
+    h = hashlib.md5(str(here).encode("utf-8")).hexdigest()[:12]
+    return Path(tempfile.gettempdir()) / f"{_CLAIMS_LOCK_NAME}-{h}.lock"
+
+
+@contextlib.contextmanager
+def _flock(path: Path):
+    with open(path, "a+b") as f:
+        try:
+            import fcntl
+        except ImportError:  # Windows
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+            return
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+
+
+@contextlib.contextmanager
+def claims_locked(root: Path):
+    """Hold the clone-local claim lock, re-entrant per lock file in this process
+    (worktrees of one clone share a file, so nesting across them never deadlocks)."""
+    key = str(_claims_lock_path(root))
+    with _CLAIMS_GUARD:
+        if _claims_depth.get(key):
+            _claims_depth[key] += 1
+            try:
+                yield
+            finally:
+                _claims_depth[key] -= 1
+            return
+        with _flock(Path(key)):
+            _claims_depth[key] = 1
+            try:
+                yield
+            finally:
+                _claims_depth.pop(key, None)
+
+
+def _claims_lock_depth(root: Path | None = None) -> int:
+    """Nesting depth of the claim lock for root (any claim lock when None)."""
+    if root is None:
+        return max(_claims_depth.values(), default=0)
+    return _claims_depth.get(str(_claims_lock_path(root)), 0)
+
+
+def integration_head(root: Path) -> tuple[str, str] | None:
+    """(branch, sha) a claim is taken against: the newest local branch matching
+    settings.integrationBranch, else the trunk. None outside git."""
+    listed = rmbranches._list_refs(Path(root))
+    if not listed:
+        return None
+    refs = listed[1]
+    by = {r["name"]: r for r in refs}
+    trunk = rmbranches._pick_trunk(refs, None)
+    integ = rmbranches._match_integrations(
+        rmbranches.integration_patterns(
+            rmbranches._settings(Path(root)).get("integrationBranch")),
+        refs, trunk or "")
+    if integ:
+        name = max(integ, key=lambda n: (rmbranches._when(by[n]["date"]), n))
+    elif trunk in by:
+        name = trunk
+    else:
+        return None
+    return name, by[name]["sha"]
+
+
+def _check_expect_rev(root: Path, expect_rev: str) -> str:
+    """The integration head sha when it equals `expect_rev`; refuses otherwise."""
+    want = (expect_rev or "").strip()
+    sha = rmbranches.resolve_commits(root, [want]).get(want) if want else None
+    if not sha:
+        raise ValueError(f"--expect-rev {want!r} is not a commit in this repository")
+    head = integration_head(root)
+    if head is None:
+        raise ValueError("--expect-rev needs a git repository with a trunk branch")
+    name, now = head
+    if now != sha:
+        raise ValueError(f"{name} moved: now @{now[:7]}, claim expected @{sha[:7]} — "
+                         f"revalidate against @{now[:7]} and retry (nothing written)")
+    return sha
+
+
+def _other_checkout_claims(root: Path, path: Path) -> list[dict]:
+    """The same plan's claim in every OTHER worktree of this clone (with lease
+    fields), so a claim held in one checkout is seen from all of them."""
+    try:
+        rel = Path(path).resolve().relative_to(Path(root).resolve())
+    except (ValueError, OSError):
+        return []
+    out = []
+    for wt in rmslots._worktree_roots(Path(root)):
+        other = wt / rel
+        try:
+            c = read_claim(other, lease=True) if other.exists() else None
+        except (OSError, ValueError):
+            c = None
+        if c:
+            out.append(c)
+    return out
+
+
+def _governing_claim(local: dict, others: list[dict], ttl_hours: float) -> dict:
+    """The claim whose holder and token decide an update: the most recently
+    refreshed claim still held in any checkout, else this checkout's own."""
+    held = [c for c in [local, *others] if rmowners.holder(c, ttl_hours)]
+    if not held:
+        return local
+    return max(held, key=lambda c: rmowners.refreshed_at(c))
+
+
+def _lease_gate(plan_id: int, lease: dict, owner: str | None, token: str | None,
+                take: bool, ttl_hours: float) -> tuple[str | None, str | None, bool]:
+    """(holder, current token, authorized by token) for an update or clear of
+    lease; refuses a token that does not match, or another owner's held claim
+    without its token, unless take."""
+    held = rmowners.holder(lease, ttl_hours)
+    current = lease.get("token")
+    by_token = bool(token is not None and current and token.strip() == current)
+    if token is not None and not by_token and not take:
+        raise ValueError(
+            f"#{plan_id}: lease token does not match the current claim"
+            + (f" (held by {held})" if held else "")
+            + " — it was re-issued or cleared; pass --take to take it over")
+    other = None if by_token or held is None or rmowners.same_owner(held, owner) \
+        else held
+    if other and not take:
+        raise ValueError(rmowners.held_message(plan_id, other, lease))
+    return held, current, by_token
 
 
 _KEEP = object()     # _prepare_claim: leave owner/refreshed as they are
@@ -342,7 +538,8 @@ def _prepare_claim(root: Path, plan_id: int, stage: str | None = None,
                    branch: str | None = None,
                    landed_sha: str | None = None, owner=_KEEP,
                    take: bool = False, explicit_owner: bool = False,
-                   ttl_hours: float | None = None) -> tuple[Path, str, dict]:
+                   ttl_hours: float | None = None, token: str | None = None,
+                   rev: str | None = None) -> tuple[Path, str, dict]:
     """Validate a claim update and return (plan path, new plan text, claim)
     without writing anything — the shared core of set_claim / set_claims, so a
     multi-id claim can validate every item before touching any file.
@@ -351,7 +548,15 @@ def _prepare_claim(root: Path, plan_id: int, stage: str | None = None,
     rmlib/owners.py) is refused unless `take`; otherwise the owner is recorded
     and `refreshed` restamped. The default `_KEEP` (claim --landed) neither
     checks nor changes ownership. A new claim needs a stage, or an
-    `explicit_owner` (an owner-only claim that holds the item while it builds)."""
+    `explicit_owner` (an owner-only claim that holds the item while it builds).
+
+    Lease (plan 68): the claim held in any worktree of the clone governs. A
+    `token` matching its lease token authorizes the update whoever runs it (the
+    lease keeps its owner and token); a token that does not match is refused
+    unless `take`. Without a token the plan-40 owner rule applies. A claim taken
+    fresh — no holder, expired, another owner's via --take, or no token yet —
+    gets a new token (the old one stops working) and records `rev` (else the
+    integration head). Callers hold claims_locked() across prepare + write."""
     if stage is not None:
         stage = stage.strip().lower()
         if stage == "building":
@@ -378,20 +583,36 @@ def _prepare_claim(root: Path, plan_id: int, stage: str | None = None,
     if total and done == total:
         raise ValueError(f"#{plan_id} is done ({done}/{total} steps ticked on trunk) — "
                          f"a done item cannot be claimed")
-    claim = read_claim(path) or {}
-    if stage is None and not claim and not explicit_owner:
+    claim = read_claim(path, lease=True) or {}
+    others = _other_checkout_claims(root, path) if owner is not _KEEP else []
+    if ttl_hours is None and owner is not _KEEP:
+        ttl_hours = rmowners.claim_ttl_hours(read_config(root))
+    # a worker handed a lease held in another worktree may update without --stage
+    handed = bool(token) and any(c.get("token") == token.strip()
+                                 and rmowners.holder(c, ttl_hours) for c in others)
+    if stage is None and not claim and not explicit_owner and not handed:
         raise ValueError(f"#{plan_id} has no claim yet — pass --stage "
                          f"{{{','.join(CLAIM_STAGES)}}} (or --owner NAME to hold it "
                          f"while it builds)")
     if owner is not _KEEP:
         owner = rmowners.clean_owner(owner)
-        if ttl_hours is None:
-            ttl_hours = rmowners.claim_ttl_hours(read_config(root))
-        other = rmowners.held_by_other(claim, owner, ttl_hours)
-        if other and not take:
-            raise ValueError(rmowners.held_message(plan_id, other, claim))
+        lease = _governing_claim(claim, others, ttl_hours)
+        held, current, by_token = _lease_gate(plan_id, lease, owner, token, take,
+                                              ttl_hours)
+        if by_token:                    # acting on the lease: it keeps its holder
+            owner = rmowners.clean_owner(lease.get("owner"))
+        keep = bool(current) and (by_token or (held is not None
+                                               and rmowners.same_owner(held, owner)))
         claim["owner"] = owner
         claim["refreshed"] = rmowners.stamp() if owner else None
+        if keep:
+            claim["token"], claim["rev"] = current, rev or lease.get("rev")
+        else:
+            head = None if rev else integration_head(root)
+            claim["token"] = secrets.token_hex(8)
+            claim["rev"] = rev or (head[1] if head else None)
+    elif rev:
+        claim["rev"] = rev
     if stage is not None:
         claim["stage"] = stage
     if verdict is not None:
@@ -406,20 +627,22 @@ def _prepare_claim(root: Path, plan_id: int, stage: str | None = None,
         claim["landed_sha"] = None      # a landing sha only means something while landed
     claim["updated"] = datetime.date.today().isoformat()
     text = _apply_claim(path.read_text(encoding="utf-8"), claim)
-    return path, text, {f: claim.get(f) for f in CLAIM_FIELDS}
+    return path, text, {f: claim.get(f) for f in CLAIM_FIELDS + LEASE_FIELDS}
 
 
 def set_claim(root: Path, plan_id: int, stage: str | None = None,
               verdict: str | None = None, note: str | None = None,
               branch: str | None = None, owner: str | None = None,
-              take: bool = False) -> dict:
+              take: bool = False, token: str | None = None,
+              expect_rev: str | None = None) -> dict:
     """Record (or update in place) an item's in-flight claim: the build-loop stage
     and review verdict git cannot know. Fields not passed keep their prior values;
     `updated` is always restamped. An empty --note/--branch removes that field.
     Refused on a done item — trunk ticks are the only source of done.
-    Ownership (plan 40): see set_claims."""
+    Ownership (plan 40) and leases (plan 68): see set_claims."""
     return set_claims(root, [plan_id], stage=stage, verdict=verdict, note=note,
-                      branch=branch, owner=owner, take=take)[plan_id]
+                      branch=branch, owner=owner, take=take, token=token,
+                      expect_rev=expect_rev)[plan_id]
 
 
 def _unique(ids) -> list[int]:
@@ -429,7 +652,8 @@ def _unique(ids) -> list[int]:
 def set_claims(root: Path, plan_ids, stage: str | None = None,
                verdict: str | None = None, note: str | None = None,
                branch: str | None = None, owner: str | None = None,
-               take: bool = False) -> dict[int, dict]:
+               take: bool = False, token: str | None = None,
+               expect_rev: str | None = None) -> dict[int, dict]:
     """set_claim for several items with the same options, all-or-nothing: every
     item is validated before any plan file is written, so one bad id (unknown,
     missing plan, done, no claim and no --stage, held by another owner) changes
@@ -438,19 +662,27 @@ def set_claims(root: Path, plan_ids, stage: str | None = None,
     Every claim records its owner (plan 40): `owner`, else
     rmowners.default_owner ($ROADMAP_OWNER, git user name, agent name). An item
     held by a different owner is refused unless `take`. An explicit `owner`
-    alone may open a claim (owner-only: it holds the item, lane stays derived)."""
+    alone may open a claim (owner-only: it holds the item, lane stays derived).
+
+    Plan 68: validation and writes run as one compare-and-set under the
+    clone-local claim lock, so two racing claimants never both win. `token`
+    (the lease token a claim printed) authorizes an update by anyone;
+    `expect_rev` refuses unless the integration head is still that commit."""
     ids = _unique(plan_ids)
     if not ids:
         raise ValueError("claim needs at least one item id")
     explicit = rmowners.clean_owner(owner) is not None
     who = rmowners.clean_owner(owner) if explicit else rmowners.default_owner(root)
     ttl = rmowners.claim_ttl_hours(read_config(root))
-    prepared = [(pid, *_prepare_claim(root, pid, stage=stage, verdict=verdict,
-                                      note=note, branch=branch, owner=who,
-                                      take=take, explicit_owner=explicit,
-                                      ttl_hours=ttl)) for pid in ids]
-    for _, path, text, _ in prepared:
-        atomic_write(path, text)
+    with claims_locked(root):
+        rev = _check_expect_rev(root, expect_rev) if expect_rev is not None else None
+        prepared = [(pid, *_prepare_claim(root, pid, stage=stage, verdict=verdict,
+                                          note=note, branch=branch, owner=who,
+                                          take=take, explicit_owner=explicit,
+                                          ttl_hours=ttl, token=token, rev=rev))
+                    for pid in ids]
+        for _, path, text, _ in prepared:
+            atomic_write(path, text)
     sync(root)
     return {pid: claim for pid, _, _, claim in prepared}
 
@@ -505,10 +737,11 @@ def claim_landed(root: Path, rev: str, plan_ids=None) -> dict:
             untagged.append((pid, b["name"]))
             continue
         landed.append((pid, b["name"]))
-    prepared = [_prepare_claim(root, pid, stage="landed", landed_sha=sha)
-                for pid, _ in landed]
-    for path, text, _ in prepared:
-        atomic_write(path, text)
+    with claims_locked(root):
+        prepared = [_prepare_claim(root, pid, stage="landed", landed_sha=sha)
+                    for pid, _ in landed]
+        for path, text, _ in prepared:
+            atomic_write(path, text)
     if prepared:
         sync(root)
     return {"sha": sha, "landed": landed, "untagged": untagged}
@@ -581,37 +814,39 @@ def check_landed(root: Path, evidence: str | None = None,
 
 
 def clear_claim(root: Path, plan_id: int, owner: str | None = None,
-                take: bool = False) -> bool:
+                take: bool = False, token: str | None = None) -> bool:
     """Remove an item's claim (its lane reverts to the derived one). Allowed on done
     items. Returns False when there was nothing to clear."""
-    return clear_claims(root, [plan_id], owner=owner, take=take)[plan_id]
+    return clear_claims(root, [plan_id], owner=owner, take=take, token=token)[plan_id]
 
 
 def clear_claims(root: Path, plan_ids, owner: str | None = None,
-                 take: bool = False) -> dict[int, bool]:
+                 take: bool = False, token: str | None = None) -> dict[int, bool]:
     """clear_claim for several items, all-or-nothing: every id must resolve to an
     existing plan file, and none may be held by another owner (plan 40; `take`
-    overrides), before any claim is removed. {id: cleared?}."""
+    overrides), before any claim is removed. {id: cleared?}.
+    Plan 68: same lease rule as set_claims — the claim held in any worktree of
+    the clone governs, and its token lets another owner clear it."""
     ids = _unique(plan_ids)
     who = rmowners.clean_owner(owner) or rmowners.default_owner(root)
     ttl = rmowners.claim_ttl_hours(read_config(root))
-    paths = {}
-    for pid in ids:
-        path = _plan_path(root, pid)
-        if not path.exists():
-            raise ValueError(f"plan file for #{pid} is missing ({path.name})")
-        claim = read_claim(path)
-        other = None if take else rmowners.held_by_other(claim, who, ttl)
-        if other:
-            raise ValueError(rmowners.held_message(pid, other, claim))
-        paths[pid] = path
-    out = {}
-    for pid, path in paths.items():
-        text = path.read_text(encoding="utf-8")
-        new = _apply_claim(text, None)
-        out[pid] = new != text
-        if out[pid]:
-            atomic_write(path, new)
+    with claims_locked(root):           # plan 68: check + remove as one step
+        paths = {}
+        for pid in ids:
+            path = _plan_path(root, pid)
+            if not path.exists():
+                raise ValueError(f"plan file for #{pid} is missing ({path.name})")
+            lease = _governing_claim(read_claim(path, lease=True) or {},
+                                     _other_checkout_claims(root, path), ttl)
+            _lease_gate(pid, lease, who, token, take, ttl)
+            paths[pid] = path
+        out = {}
+        for pid, path in paths.items():
+            text = path.read_text(encoding="utf-8")
+            new = _apply_claim(text, None)
+            out[pid] = new != text
+            if out[pid]:
+                atomic_write(path, new)
     if any(out.values()):
         sync(root)
     return out
@@ -1470,19 +1705,22 @@ def file_bug(root: Path, title: str, found_in: int | None = None,
         if not path.exists():
             raise ValueError(f"plan file for #{found_in} is missing ({path.name})")
     if origin is not None and origin["lane"] != "done":
-        text, n = _append_fix_step(path.read_text(encoding="utf-8"), title, target,
-                                   observed)
         claimed = is_in_flight(origin) or origin["status"] == "active"
-        if claimed:
-            # bug 51: run the hold check before any write (set_claim re-checks)
-            explicit = rmowners.clean_owner(owner) is not None
-            who = rmowners.clean_owner(owner) if explicit else rmowners.default_owner(root)
-            _prepare_claim(root, found_in, stage="fixing", owner=who, take=take,
-                           explicit_owner=explicit)
-        atomic_write(path, text)
-        if claimed:
-            set_claim(root, found_in, stage="fixing", owner=owner, take=take)  # syncs
-        else:
+        with claims_locked(root):       # plan 68: read, check and write as one step
+            text, n = _append_fix_step(path.read_text(encoding="utf-8"), title,
+                                       target, observed)
+            if claimed:
+                # bug 51: run the hold check before any write (set_claim re-checks)
+                explicit = rmowners.clean_owner(owner) is not None
+                who = (rmowners.clean_owner(owner) if explicit
+                       else rmowners.default_owner(root))
+                _prepare_claim(root, found_in, stage="fixing", owner=who, take=take,
+                               explicit_owner=explicit)
+            atomic_write(path, text)
+            if claimed:
+                set_claim(root, found_in, stage="fixing", owner=owner,
+                          take=take)  # syncs
+        if not claimed:
             sync(root)
         return {"route": "fix-step", "id": found_in, "path": path, "step": n,
                 "claim": "fixing" if claimed else None,

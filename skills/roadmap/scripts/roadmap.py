@@ -400,7 +400,10 @@ def main(argv: list[str]) -> int:
 
     p_claim = sub.add_parser(
         "claim", help="record in-flight stage/verdict (what git cannot know) in the "
-                      "plan frontmatter of one or more items; --clear removes it")
+                      "plan frontmatter of one or more items; --clear removes it",
+        description="Claims are a compare-and-set under a clone-local lock (the git "
+                    "common dir): every worktree of this clone serialises on it, but "
+                    "another clone or host is never excluded.")
     p_claim.add_argument("ids", nargs="*", metavar="id",
                          help=ID_HELP + "; several ids (or 7,8,9) get the same options, "
                               "all-or-nothing")
@@ -419,6 +422,13 @@ def main(argv: list[str]) -> int:
                               "opens an owner-only claim")
     p_claim.add_argument("--take", action="store_true",
                          help="take over (or clear) an item held by another owner")
+    p_claim.add_argument("--token", metavar="TOKEN",
+                         help="lease token a claim printed: lets whoever holds it "
+                              "update that claim (the lease keeps its owner); a "
+                              "stale token is refused unless --take")
+    p_claim.add_argument("--expect-rev", metavar="SHA",
+                         help="refuse unless the integration branch (else trunk) "
+                              "head is still SHA; records it as the claim's rev")
     p_claim.add_argument("--landed", metavar="SHA",
                          help="move items whose branch tip SHA (a commit or branch, "
                               "e.g. the integration branch) contains to stage "
@@ -738,11 +748,12 @@ def main(argv: list[str]) -> int:
         if args.command == "claim":
             if args.clear and any(v is not None for v in
                                   (args.stage, args.verdict, args.note, args.branch,
-                                   args.landed)):
-                p_claim.error("--clear takes only --owner and --take")
+                                   args.landed, args.expect_rev)):
+                p_claim.error("--clear takes only --owner, --take and --token")
             if args.landed is not None and (args.take or any(
                     v is not None for v in (args.stage, args.verdict, args.note,
-                                            args.branch, args.owner))):
+                                            args.branch, args.owner, args.token,
+                                            args.expect_rev))):
                 p_claim.error("--landed takes no other options (the stage is 'landed')")
             plan_ids = [n for tok in args.ids for n in rids(tok)]
             if args.landed is not None:
@@ -762,16 +773,17 @@ def main(argv: list[str]) -> int:
                 p_claim.error("no item id given")
             if args.clear:
                 for plan_id, cleared in clear_claims(root, plan_ids, owner=args.owner,
-                                                     take=args.take).items():
+                                                     take=args.take,
+                                                     token=args.token).items():
                     print(f"#{plan_id}: claim cleared" if cleared
                           else f"#{plan_id}: no claim to clear")
                 return 0
             claims = set_claims(root, plan_ids, stage=args.stage, verdict=args.verdict,
                                 note=args.note, branch=args.branch, owner=args.owner,
-                                take=args.take)
+                                take=args.take, token=args.token,
+                                expect_rev=args.expect_rev)
             for plan_id, c in claims.items():
-                print(f"#{plan_id}: " + " · ".join(f"{f}={c[f]}" for f in CLAIM_FIELDS
-                                                    if c.get(f)))
+                print(f"#{plan_id}: " + " · ".join(f"{f}={c[f]}" for f in c if c.get(f)))
             return 0
         if args.command == "ruling":
             print(add_ruling(root, rid(args.id), args.text, by=args.by,
