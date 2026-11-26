@@ -238,9 +238,9 @@ def test_lock_reentrancy_is_per_lock_file(roadmap, repo, monkeypatch, tmp_path_f
 
 def test_claim_refuses_when_git_common_dir_is_unknown_inside_git(roadmap, repo,
                                                                  monkeypatch):
-    from rmlib import ops
+    from rmlib import claimlock
     _repo(roadmap, repo, monkeypatch)
-    monkeypatch.setattr(ops, "_git_common_dir", lambda root: None)
+    monkeypatch.setattr(claimlock, "_git_common_dir", lambda root: None)
     with pytest.raises(ValueError, match="git common dir"):
         roadmap.set_claim(repo, 1, stage="review", owner="alice")
     assert roadmap.read_claim(_plan(repo, 1)) is None
@@ -284,3 +284,50 @@ def test_token_holder_updates_without_stage_from_another_worktree(roadmap, repo,
     lease = _lease(roadmap, wt, 1)
     assert (lease["owner"], lease["token"], lease["verdict"]) == ("alice", tok,
                                                                   "CONFIRMED")
+
+
+# --- review fix: every plan-file rewrite holds the claim lock ------------------
+
+_SLOW_OP = textwrap.dedent("""
+    import ast, os, sys, time
+    from pathlib import Path
+    sys.path.insert(0, sys.argv[1])
+    import rmlib.ops as ops
+    _write = ops.atomic_write
+    def slow(path, text):
+        print("writing", flush=True)          # the op has read the plan by now
+        time.sleep(0.6)
+        _write(path, text)
+    ops.atomic_write = slow
+    root = Path(sys.argv[2])
+    os.chdir(root)
+    getattr(ops, sys.argv[3])(root, *ast.literal_eval(sys.argv[4]))
+    print("done", flush=True)
+""")
+
+
+@pytest.mark.parametrize("op,args", [("accept", "(1, 1, 'ev')"),
+                                     ("add_ruling", "(1, 'decided X')"),
+                                     ("wait_step", "(1, 1, '2027-01-01')")])
+def test_plan_rewrite_never_erases_a_concurrent_claim(roadmap, repo, monkeypatch,
+                                                      tmp_path_factory, op, args):
+    _repo(roadmap, repo, monkeypatch)
+    child = tmp_path_factory.mktemp("op") / "slow_op.py"
+    child.write_text(_SLOW_OP)
+    p = subprocess.Popen([sys.executable, str(child), SCRIPTS, str(repo), op, args],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    first = p.stdout.readline()
+    assert first.strip() == "writing", first + p.stdout.read()
+    roadmap.set_claim(repo, 1, stage="review", owner="alice")   # waits for the op
+    rest = p.stdout.read()
+    assert p.wait(timeout=60) == 0 and "done" in rest, rest
+    assert roadmap.read_claim(_plan(repo, 1))["owner"] == "alice"
+
+
+def test_expect_rev_takes_only_a_hex_sha(roadmap, repo, monkeypatch):
+    _repo(roadmap, repo, monkeypatch)
+    _commit_all(repo)
+    branch = _git(repo, "branch", "--show-current")
+    with pytest.raises(ValueError, match="commit sha"):
+        roadmap.set_claim(repo, 1, stage="review", owner="alice", expect_rev=branch)
+    assert roadmap.read_claim(_plan(repo, 1)) is None

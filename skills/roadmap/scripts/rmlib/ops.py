@@ -2,15 +2,11 @@
 remove/retarget/reorder/merge, release/backfill, promote, import). Top layer:
 orchestrates every lower module."""
 from __future__ import annotations
-import contextlib
-import hashlib
 import os
 import re
 import secrets
 import subprocess
 import sys
-import tempfile
-import threading
 import datetime
 from pathlib import Path
 from rmlib.core import (
@@ -32,7 +28,9 @@ from rmlib.sync import (
 from rmlib.sync import is_in_flight  # plan 47
 from rmlib import branches as rmbranches
 from rmlib import owners as rmowners
-from rmlib import slots as rmslots  # plan 68: the clone-local lock
+from rmlib import slots as rmslots  # plan 68: other worktrees' plans
+from rmlib.claimlock import (  # plan 68: the clone-local claim lock
+    _claims_lock_depth, _claims_lock_path, claims_locked, under_claims_lock)
 from rmlib.report import (
     _record_last_seen_sha)
 from rmlib.incubator import (
@@ -205,6 +203,7 @@ def list_acceptance(root: Path, plan_id: int) -> list[dict]:
     return [public_bullet(b) for b in acceptance_bullets(lines)]
 
 
+@under_claims_lock     # plan 68: plan-file read-modify-write
 def accept(root: Path, plan_id: int, n: int, evidence: str,
            fail: bool = False) -> dict:
     """Mark acceptance bullet `n` met (or failed with `fail`) with `evidence`
@@ -277,6 +276,7 @@ def clean_who(on: str) -> str:
     return who
 
 
+@under_claims_lock     # plan 68: plan-file read-modify-write
 def wait_step(root: Path, plan_id: int, step: int, until: str | None = None,
               reason: str | None = None, clear: bool = False,
               on: str | None = None) -> dict:
@@ -355,93 +355,8 @@ def _apply_claim(text: str, claim: dict | None) -> str:
 
 
 # ---- claim lock + lease (plan 68) -------------------------------------------
-# Every claim read-validate-write runs under one exclusive lock in the git common
-# dir, shared by every checkout (worktree) of the clone — the rmlib/slots.py lock
-# under its own name. Clone-local only: another clone or host is never excluded.
-# Re-entrant within a process (bug routing nests set_claim inside its own hold).
-_CLAIMS_LOCK_NAME = "roadmap-claims"
-_CLAIMS_GUARD = threading.RLock()
-_claims_depth: dict[str, int] = {}     # lock file path -> nesting depth
-
-
-def _git_common_dir(root: Path) -> Path | None:
-    """The clone's git common dir (shared by every worktree), or None."""
-    try:
-        out = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-common-dir"],
-                             capture_output=True, text=True, timeout=10)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    common = out.stdout.strip() if out.returncode == 0 else ""
-    if not common:
-        return None
-    d = Path(common)
-    return d if d.is_absolute() else (Path(root) / d)
-
-
-def _claims_lock_path(root: Path) -> Path:
-    """The claim lock file: in the git common dir; a temp-dir file keyed by the
-    project path outside git. Inside a git checkout whose common dir cannot be
-    found, refuse rather than fall back to a lock other worktrees would not share."""
-    common = _git_common_dir(root)
-    if common is not None:
-        return (common / f"{_CLAIMS_LOCK_NAME}.lock").resolve()
-    here = Path(root).resolve()
-    if any((d / ".git").exists() for d in (here, *here.parents)):
-        raise ValueError(f"cannot find the git common dir for {here} (git rev-parse "
-                         f"--git-common-dir failed) — refusing to claim without the "
-                         f"clone-wide claim lock")
-    h = hashlib.md5(str(here).encode("utf-8")).hexdigest()[:12]
-    return Path(tempfile.gettempdir()) / f"{_CLAIMS_LOCK_NAME}-{h}.lock"
-
-
-@contextlib.contextmanager
-def _flock(path: Path):
-    with open(path, "a+b") as f:
-        try:
-            import fcntl
-        except ImportError:  # Windows
-            import msvcrt
-            f.seek(0)
-            msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
-            try:
-                yield
-            finally:
-                f.seek(0)
-                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
-            return
-        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
-
-
-@contextlib.contextmanager
-def claims_locked(root: Path):
-    """Hold the clone-local claim lock, re-entrant per lock file in this process
-    (worktrees of one clone share a file, so nesting across them never deadlocks)."""
-    key = str(_claims_lock_path(root))
-    with _CLAIMS_GUARD:
-        if _claims_depth.get(key):
-            _claims_depth[key] += 1
-            try:
-                yield
-            finally:
-                _claims_depth[key] -= 1
-            return
-        with _flock(Path(key)):
-            _claims_depth[key] = 1
-            try:
-                yield
-            finally:
-                _claims_depth.pop(key, None)
-
-
-def _claims_lock_depth(root: Path | None = None) -> int:
-    """Nesting depth of the claim lock for root (any claim lock when None)."""
-    if root is None:
-        return max(_claims_depth.values(), default=0)
-    return _claims_depth.get(str(_claims_lock_path(root)), 0)
+# Every plan-file read-modify-write in this module runs under the clone-local
+# claim lock (rmlib/claimlock.py) so none can erase a claim granted meanwhile.
 
 
 def integration_head(root: Path) -> tuple[str, str] | None:
@@ -469,7 +384,10 @@ def integration_head(root: Path) -> tuple[str, str] | None:
 def _check_expect_rev(root: Path, expect_rev: str) -> str:
     """The integration head sha when it equals `expect_rev`; refuses otherwise."""
     want = (expect_rev or "").strip()
-    sha = rmbranches.resolve_commits(root, [want]).get(want) if want else None
+    if not re.fullmatch(r"[0-9a-fA-F]{7,40}", want):
+        raise ValueError(f"--expect-rev takes a commit sha (7-40 hex digits), not "
+                         f"{want!r} — a branch name would always match its own head")
+    sha = rmbranches.resolve_commits(root, [want]).get(want)
     if not sha:
         raise ValueError(f"--expect-rev {want!r} is not a commit in this repository")
     head = integration_head(root)
@@ -885,6 +803,7 @@ def _ruling_insert_at(lines: list[str],
     return last + 1
 
 
+@under_claims_lock     # plan 68: plan-file read-modify-write
 def add_ruling(root: Path, plan_id: int, text: str, by: str = "owner",
                approval: bool = False) -> str:
     """Append a dated ruling bullet to the plan body under `## ⚖️ Rulings` (the
@@ -1132,6 +1051,7 @@ def set_depends(root: Path, plan_id: int, on: list[int], clear: bool = False) ->
     write_config(root, cfg)
 
 
+@under_claims_lock     # plan 68: plan-file read-modify-write
 def remove_item(root: Path, plan_id: int) -> None:
     """Remove a tracked item: archive its plan file, drop it from the registry, clear any
     dependency that pointed at it, and demote it to the Idea Incubator. Reversible."""
@@ -1165,6 +1085,7 @@ def remove_item(root: Path, plan_id: int) -> None:
     sync(root)
 
 
+@under_claims_lock     # plan 68: plan-file read-modify-write
 def retarget(root: Path, to: str, from_versions: list[str] | None = None,
              plan_ids: list[int] | None = None, split: bool = False) -> list[dict]:
     """Re-stamp existing items onto version `to`. Select either by source versions
@@ -1251,6 +1172,7 @@ def reorder(root: Path, version: str, ids: list[int]) -> None:
     sync(root)
 
 
+@under_claims_lock     # plan 68: plan-file read-modify-write
 def merge_items(root: Path, keep_id: int, source_ids: list[int]) -> None:
     """Combine `source_ids` into `keep_id`: append their checklist steps to the keeper's
     plan, delete the source plans, drop them from the registry, and retarget any
@@ -1343,6 +1265,7 @@ def _follow_up_body(item_id: int, title: str, type_: str, version: str, src: dic
     return "\n".join(lines) + "\n"
 
 
+@under_claims_lock     # plan 68: plan-file read-modify-write
 def create_follow_up(root: Path, plan_id: int, steps: list[int], version: str,
                      why: str, suffix: str) -> dict:
     """Move checklist `steps` (1-based) of item `plan_id` into a new follow-up
@@ -1675,6 +1598,7 @@ def _append_fix_step(text: str, title: str, target: str, observed: str) -> tuple
     return "\n".join(lines) + "\n", n
 
 
+@under_claims_lock     # plan 68: plan-file read-modify-write
 def file_bug(root: Path, title: str, found_in: int | None = None,
              observed: str | None = None, version: str | None = None,
              target: str | None = None, owner: str | None = None,

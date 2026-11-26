@@ -33,6 +33,7 @@ from rmlib.core import atomic_write, read_config, roadmap_dir
 from rmlib.parse import (
     FRONTMATTER_RE, SLOT_PREFIX, _plan_path, count_progress, parse_plan)
 from rmlib import branches as rmbranches
+from rmlib.claimlock import claims_locked  # plan 68: plan writes; claims lock first
 
 STATES = ("ok", "missing", "clash", "taken")
 FAILING = ("clash", "taken")           # states `slot --check` exits 1 on
@@ -506,7 +507,7 @@ def reserve(root: Path, plan_id: int, kind: str, name: str | None = None,
     if total and done == total:
         raise ValueError(f"#{plan_id} is done ({done}/{total} steps ticked) — "
                          f"a done item cannot reserve a slot")
-    with _locked(root):
+    with claims_locked(root), _locked(root):
         text = path.read_text(encoding="utf-8")
         cur = slots_from_meta(_meta_of(text)).get(kind)
         held = parse_tokens(cur or "")
@@ -533,7 +534,7 @@ def release(root: Path, plan_id: int, kind: str) -> str | None:
     path = _plan_path(root, plan_id)
     if not path.exists():
         raise ValueError(f"plan file for #{plan_id} is missing ({path.name})")
-    with _locked(root):
+    with claims_locked(root), _locked(root):
         text = path.read_text(encoding="utf-8")
         cur = slots_from_meta(_meta_of(text)).get(kind)
         if not cur:
