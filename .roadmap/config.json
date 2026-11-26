@@ -707,6 +707,7 @@
   },
   "releaseNotes": {
     "0.17.0": "Trust, but verify: finished steps can now carry proof of the tests that passed, release dates always match when work really wrapped, and your setup stays tidy across every AI coder you use.",
-    "0.18.0": "A roomier dashboard and a sharper crew. The live roadmap page now has tabs for your plan, your idea incubator, and your changelog. Antigravity joins the list of supported coders with native plugins. Behind the scenes, the review crew got cheaper and more careful: a different model now checks each change at full attention, and every helper gets exactly the tools its job needs. Happy shipping."
+    "0.18.0": "A roomier dashboard and a sharper crew. The live roadmap page now has tabs for your plan, your idea incubator, and your changelog. Antigravity joins the list of supported coders with native plugins. Behind the scenes, the review crew got cheaper and more careful: a different model now checks each change at full attention, and every helper gets exactly the tools its job needs. Happy shipping.",
+    "0.19.0": "Snappier sessions on big projects: the start-of-session and end-of-session roadmap checks now skip rewriting files that haven't changed, so a 1,000-plan project syncs about twice as fast. Parallel worktrees play nicer too \u2014 each keeps its own catch-up history, the worktree list tells you which ones are really safe to clean up, and two sessions can no longer grab the same item at once."
   }
 }

@@ -33,9 +33,7 @@ _Plus behind-the-scenes performance and reliability work._
 
 ## v0.19.0 — 2026-11-26
 
-### ✨ New
-- Built-but-unmerged work shows its real state instead of 0%.
-- The live roadmap page opens on everything, and every plan and idea gets its own page.
+Snappier sessions on big projects: the start-of-session and end-of-session roadmap checks now skip rewriting files that haven't changed, so a 1,000-plan project syncs about twice as fast. Parallel worktrees play nicer too — each keeps its own catch-up history, the worktree list tells you which ones are really safe to clean up, and two sessions can no longer grab the same item at once.
 
 ## v0.18.0 — 2026-10-21
 
