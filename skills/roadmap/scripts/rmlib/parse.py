@@ -77,6 +77,11 @@ CLAIM_VERDICTS = ("CONFIRMED", "PARTIAL", "REFUTED")
 # claim (no stage) holds the item while it builds in its derived lane.
 CLAIM_FIELDS = ("stage", "verdict", "note", "branch", "landed_sha", "updated",
                 "owner", "refreshed")
+# Lease (plan 68): `token` is issued when a claim is taken (or re-taken after
+# expiry / --take) and lets a worker act on the claim it was handed; `rev` is the
+# integration revision the claim was taken (or last revalidated) against. Kept
+# out of CLAIM_FIELDS so status/dashboard claim dicts keep their keys.
+LEASE_FIELDS = ("token", "rev")
 CLAIM_PREFIX = "claim_"
 
 # Numbered slot reservations (plan 33): `slot_<kind>: 0269_name[, 0270_name2]`,
@@ -267,15 +272,17 @@ def waiting_steps(path: Path) -> list[dict]:
             for n, w in sorted((plan.get("waiting") or {}).items())]
 
 
-def read_claim(path: Path) -> dict | None:
+def read_claim(path: Path, lease: bool = False) -> dict | None:
     """The plan's in-flight claim as {stage, verdict, note, branch, landed_sha,
     updated, owner, refreshed} (absent fields are None), or None when the plan
-    carries no claim (neither `claim_stage` nor `claim_owner`).
+    carries no claim (neither `claim_stage` nor `claim_owner`). `lease` adds
+    the plan-68 lease fields {token, rev}.
     Values are returned as written; lane derivation decides what to trust."""
     meta = parse_plan(path)["meta"]
     if not (meta.get(CLAIM_PREFIX + "stage") or meta.get(CLAIM_PREFIX + "owner")):
         return None
-    return {f: (meta.get(CLAIM_PREFIX + f) or None) for f in CLAIM_FIELDS}
+    fields = CLAIM_FIELDS + LEASE_FIELDS if lease else CLAIM_FIELDS
+    return {f: (meta.get(CLAIM_PREFIX + f) or None) for f in fields}
 
 
 def _plan_path(root: Path, plan_id: int) -> Path:
