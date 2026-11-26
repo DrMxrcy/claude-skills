@@ -1,0 +1,24 @@
+tests/test_roadmap_claim_lease.py
+  s_c5f9ca4c89b93c::t_a9e40b2f3c3d40 282-283
+  s_c5f9ca4c89b93c::t_511524c784d542 217-281,284-286
+skills/roadmap/scripts/rmlib/ops.py
+  s_c5f9ca4c89b93c::t_46d3c029f2084c 6,12,84-86,90-93,364-416,421-423,425-426,430,432-433,437,440-444,513-532,587-593,599-601,817,820,824,827-829,839-841
+skills/roadmap/scripts/roadmap.py
+  s_c5f9ca4c89b93c::t_deccdd7b745238 750-751,775-776
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "043583554600856296e6330d99c8acb8d3009ef3",
+  "prompts": {},
+  "sessions": {
+    "s_c5f9ca4c89b93c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77ad2412-08e4-4053-b5bf-fc6d2d8438bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
