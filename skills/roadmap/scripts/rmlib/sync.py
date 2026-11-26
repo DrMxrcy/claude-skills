@@ -788,7 +788,10 @@ def worktree_payload(root: Path, st: dict, cfg: dict | None = None,
     worktree (rmbranches.worktrees) tagged with the item its branch belongs to
     (the item's discovered or claimed branch, else settings.branchPattern), that
     item's lane and claim stage. {"trunk", "count", "safe", "warnAt", "over",
-    "rows"}; `over` = count > settings.worktreeWarn (default 20). Never raises
+    "rows"}; `over` = count > settings.worktreeWarn (default 20). Each row
+    also carries (plan 67) `claimOwner` / `claimStage` from that item's claim
+    and `gate` — the newest recorded run naming the row's branch in
+    `.roadmap/runs.jsonl` as {result, kind, label, at}, or None. Never raises
     and never removes anything: `removeCmd` is text for the caller to print."""
     try:
         cfg = cfg if cfg is not None else read_config(root)
@@ -799,9 +802,18 @@ def worktree_payload(root: Path, st: dict, cfg: dict | None = None,
     kw = {} if max_age is None else {"max_age": max_age}
     try:
         res = rmbranches.worktrees(
-            root, integration=settings.get("integrationBranch") or None, **kw)
+            root, integration=settings.get("integrationBranch") or None,
+            stale_days=rmbranches.stale_days_setting(settings), **kw)
     except Exception:  # noqa: BLE001 — status must survive any git surprise
         res = {"trunk": None, "rows": []}
+    gates: dict[str, dict] = {}
+    try:
+        for run in rmruns.read_runs(root)[0]:          # newest first
+            for name in run["branches"]:
+                gates.setdefault(name, {k: run[k] for k in
+                                        ("result", "kind", "label", "at")})
+    except Exception:  # noqa: BLE001 — an unreadable run log means no gate
+        gates = {}
     items = st.get("items") or []
     by_branch: dict[str, dict] = {}
     for it in items:
@@ -819,11 +831,15 @@ def worktree_payload(root: Path, st: dict, cfg: dict | None = None,
         if it is None and r["branch"] and name_re:
             m = name_re.match(r["branch"])
             it = by_id.get(int(m.group(1))) if m else None
+        claim = (it.get("claim") or {}) if it else {}
         rows.append({**r, "item": it["id"] if it else None,
                      "displayId": it.get("displayId") if it else None,
                      "title": it.get("title") if it else None,
                      "lane": it.get("lane") if it else None,
-                     "stage": ((it.get("claim") or {}).get("stage") if it else None)})
+                     "stage": claim.get("stage"),
+                     "claimOwner": claim.get("owner"),
+                     "claimStage": claim.get("stage"),
+                     "gate": gates.get(r["branch"]) if r["branch"] else None})
     n = len(rows)
     return {"trunk": res["trunk"], "count": n,
             "safe": sum(1 for r in rows if r["safe"]),
@@ -858,15 +874,20 @@ def format_worktrees(payload: dict | None) -> str:
             + (f" · over worktreeWarn ({payload['warnAt']})" if payload["over"] else ""))
     if not n:
         return head
-    table = [("BRANCH", "ITEM", "LANE", "DIRTY", "UNMERGED", "STAGE", "AGE",
-              "SAFE", "PATH")]
+    table = [("BRANCH", "ITEM", "LANE", "DIRTY", "UNMERGED", "UNIQUE", "OWNER",
+              "STAGE", "GATE", "STALE", "AGE", "SAFE", "PATH")]
     for r in payload["rows"]:
         num = lambda v: "?" if v is None else str(v)
+        gate = r.get("gate") or {}
         table.append((
             r["branch"] or f"(detached {r['head'] or '?'})",
             r["displayId"] or (f"#{r['item']}" if r["item"] else "-"),
             r["lane"] or "-", num(r["dirty"]), num(r["ahead"]),
-            r["stage"] or "-", _ago(r["lastDate"]) or "-",
+            num(r.get("unique")) if "unique" in r else "-",
+            r.get("claimOwner") or "-", r["stage"] or "-",
+            " ".join(filter(None, (gate.get("result"), _ago(gate.get("at")))))
+            or "-",
+            r.get("staleReason") or "-", _ago(r["lastDate"]) or "-",
             "yes" if r["safe"] else f"no ({r['reason']})", r["path"]))
     widths = [max(len(row[i]) for row in table) for i in range(len(table[0]) - 1)]
     lines = [head]

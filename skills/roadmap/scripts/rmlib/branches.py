@@ -471,6 +471,7 @@ _WT_LIST: dict[str, tuple[float, list[dict] | None]] = {}
 _DIRTY: dict[str, tuple[float, int | None]] = {}
 _HEADS: dict[str, dict] = {}               # sha -> {date, subject}
 _UNMERGED: dict[tuple[str, str], int] = {}  # (trunk sha, head sha) -> count
+_UNIQUE: dict[tuple, int] = {}             # (root, head, branch, refs) -> count
 
 
 def _parse_worktrees(raw: str) -> list[dict]:
@@ -579,18 +580,59 @@ def _unmerged_heads(root: Path, trunk: str, trunk_sha: str,
             if (trunk_sha, sha) in _UNMERGED}
 
 
+def stale_days_setting(settings: dict | None) -> int:
+    """settings.staleDays as an int; anything unparsable is the default."""
+    try:
+        return int((settings or {}).get("staleDays", DEFAULT_STALE_DAYS))
+    except (TypeError, ValueError):
+        return DEFAULT_STALE_DAYS
+
+
+def _unique_counts(root: Path, sig: tuple, want: dict[str, tuple[str, str | None]]
+                   ) -> dict[str, int]:
+    """{key: commits on that head and on no other local branch} (plan 67) —
+    for a branch checkout every branch but its own is excluded, for a detached
+    head every branch. One `rev-list --count` per uncached head, cached on the
+    head, its branch and every local branch tip (`sig`), so unchanged refs
+    cost nothing. A key missing from the result means git trouble: unknown."""
+    out: dict[str, int] = {}
+    for k, (sha, branch) in want.items():
+        key = (str(root.resolve()), sha, branch, sig)
+        with _LOCK:
+            hit = _UNIQUE.get(key)
+        if hit is None:
+            # --exclude for --branches takes the short name (refs/heads/ stripped)
+            excl = [f"--exclude={branch}"] if branch else []
+            raw = _git(root, "rev-list", "--count", sha, "--not", *excl, "--branches")
+            if raw is None or not raw.strip().isdigit():
+                continue
+            hit = int(raw.strip())
+            with _LOCK:
+                _UNIQUE[key] = hit
+        out[k] = hit
+    return out
+
+
 def worktrees(root: Path, trunk: str | None = None, integration=_FROM_SETTINGS,
-              max_age: float = DIRTY_MAX_AGE) -> dict:
-    """Linked worktrees as rows: path, branch, head, dirty count, unmerged
-    commits vs trunk (`ahead`), merged / landed, last commit date + subject,
-    and `safe` — clean, not locked, not the trunk, and its branch fully merged
-    into trunk (or no branch: a detached head trunk already contains). `reason`
-    says why a row is not safe; `removeCmd` is the command for a safe one
-    (printed, never run). Returns {"trunk": name|None, "rows": [...]}; rows
-    are empty outside git. Item mapping and lanes are the caller's (sync)."""
+              max_age: float = DIRTY_MAX_AGE, stale_days: int | None = None) -> dict:
+    """Linked worktrees as rows: path, branch, head, detached, dirty count,
+    unmerged commits vs trunk (`ahead`), `unique` commits (on no other local
+    branch), merged / landed, last commit date + subject, `stale` +
+    `staleReason` (path missing, prunable, or no commit for more than
+    `stale_days` — default settings.staleDays), and `safe` — clean, attached
+    to a branch, not locked, not the trunk, not stale, and its branch fully
+    merged into trunk (plan 67: a detached or stale worktree is never safe).
+    `reason` says why a row is not safe; `removeCmd` is the command for a
+    safe one (printed, never run). Returns {"trunk": name|None, "rows": [...]};
+    rows are empty outside git. Item mapping and lanes are the caller's (sync)."""
     root = Path(root)
-    if integration is _FROM_SETTINGS:
-        integration = _settings(root).get("integrationBranch")
+    if integration is _FROM_SETTINGS or stale_days is None:
+        settings = _settings(root)
+        if integration is _FROM_SETTINGS:
+            integration = settings.get("integrationBranch")
+        if stale_days is None:
+            stale_days = stale_days_setting(settings)
+    now = datetime.datetime.now(datetime.timezone.utc)
     facts = worktree_facts(root, max_age)
     if not facts:
         return {"trunk": None, "rows": []}
@@ -604,7 +646,8 @@ def worktrees(root: Path, trunk: str | None = None, integration=_FROM_SETTINGS,
     unmerged = (_unmerged_heads(root, resolved, trunk_sha, loose)
                 if resolved and trunk_sha and loose else {})
     heads = _head_facts(root, loose.values()) if loose else {}
-    rows = []
+    sig = (trunk_sha, tuple(sorted((b["name"], b["sha"]) for b in data["branches"])))
+    rows, pending = [], {}
     for w in facts:
         b = by_name.get(w["branch"] or "")
         on_trunk = bool(resolved) and w["branch"] == resolved
@@ -630,6 +673,9 @@ def worktrees(root: Path, trunk: str | None = None, integration=_FROM_SETTINGS,
             reasons.append("locked")
         if on_trunk:
             reasons.append("trunk checkout")
+        detached = w["detached"] or w["branch"] is None
+        if detached:
+            reasons.append("detached")
         if w["dirty"] is None and not w["prunable"]:
             reasons.append("dirty count unknown")
         elif w["dirty"]:
@@ -640,15 +686,34 @@ def worktrees(root: Path, trunk: str | None = None, integration=_FROM_SETTINGS,
             reasons.append(f"{ahead} unmerged")
         if resolved is None:
             reasons.append("no trunk")
+        # Stale (plan 67): a missing path, a prunable entry, or no commit for
+        # longer than the stale threshold. Never safe to remove unattended.
+        missing = not Path(w["path"]).is_dir()
+        idle = bool(date) and _is_stale(date, stale_days, now)
+        stale_reason = ("missing path" if missing else "prunable" if w["prunable"]
+                        else f"idle {(now - _when(date)).days}d" if idle else None)
+        if stale_reason and not w["prunable"]:   # prunable already says "missing"
+            reasons.append(f"stale ({stale_reason})")
+        # Commits nothing else holds: 0 whenever trunk has them all.
+        unique = 0 if ahead == 0 else None
+        if unique is None and w["head"]:
+            pending[w["path"]] = (w["head"], None if detached else w["branch"])
         safe = not reasons
         rows.append({"path": w["path"], "branch": w["branch"],
                      "head": (w["head"] or "")[:7] or None,
-                     "detached": w["detached"] or w["branch"] is None,
+                     "detached": detached,
                      "locked": w["locked"], "prunable": w["prunable"],
                      "dirty": w["dirty"], "ahead": ahead, "behind": behind,
+                     "unique": unique,
                      "merged": bool(merged), "landedIn": landed_in,
                      "lastDate": date, "lastSubject": subject,
+                     "stale": stale_reason is not None, "staleReason": stale_reason,
                      "safe": safe, "reason": "; ".join(reasons) or None,
                      "removeCmd": (f"git worktree remove {shlex.quote(w['path'])}"
                                    if safe else None)})
+    if pending:
+        found = _unique_counts(root, sig, pending)
+        for r in rows:
+            if r["path"] in found:
+                r["unique"] = found[r["path"]]
     return {"trunk": resolved, "rows": rows}

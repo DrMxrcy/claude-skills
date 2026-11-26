@@ -501,8 +501,9 @@ def main(argv: list[str]) -> int:
     p_st.add_argument("--in-flight", action="store_true", dest="in_flight",
                       help="only unfinished items with a branch or a claim")
     p_st.add_argument("--worktrees", action="store_true",
-                      help="linked worktrees: branch, item and lane, dirty and "
-                           "unmerged counts, claim stage, age, and which are safe "
+                      help="linked worktrees: branch, item and lane, dirty, "
+                           "unmerged and unique counts, claim owner and stage, "
+                           "gate, stale state, age, and which are safe "
                            "to remove (the command is printed, never run)")
     p_st.add_argument("--conflicts", action="store_true",
                       help="open item branches that change the same files, by "
