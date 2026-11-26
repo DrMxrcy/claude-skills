@@ -3,7 +3,7 @@ id: 65
 title: Faster orient and sync hooks: skip byte-identical writes, one status per orient
 type: chore
 version: 0.19.0
-status: planned
+status: done
 created: 2026-11-26
 ---
 
@@ -32,7 +32,15 @@ created: 2026-11-26
 - **Fails if:** a sync is skipped or short-circuited on git state; digest stamps, drift notices, version-date reconciliation or auto-advance of `currentVersion` change behavior; any new persistent cache file appears.
 
 ## 🚶 Step-by-Step Checklist
-- [ ] Step 1: Benchmark harness on a synthetic 1,000-plan fixture; record baseline median/p90 for `orient` and `sync` -> target: harness runs, baseline numbers in evidence
-- [ ] Step 2: Skip byte-identical writes in `_set_frontmatter` and the three generated files so the parse cache stays valid within one sync -> target: mtime-preservation and unstaged-edit tests pass; outputs byte-identical
-- [ ] Step 3: `orient` computes `status()` once and passes it to `next_item` and `orient_digest`; standalone commands unchanged -> target: same-item tests pass; orient output byte-identical
-- [ ] Step 4: After-benchmark plus full suite -> target: `pytest tests/ -q` green; median improvement >= 15 % recorded for both commands
+- [x] Step 1: Benchmark harness on a synthetic 1,000-plan fixture; record baseline median/p90 for `orient` and `sync` -> target: harness runs, baseline numbers in evidence
+  > evidence: executor (opus): bench_hooks.py (make/run, 10 cold samples, median+p90, temp HOME). Baseline git-archive HEAD: synthetic 1,000 orient 0.948/1.124 s, sync 1.033/1.462 s; statewide snapshot 1,020 orient 1.326/1.669, sync 1.994/2.885 (median/p90) (2026-11-26)
+- [x] Step 2: Skip byte-identical writes in `_set_frontmatter` and the three generated files so the parse cache stays valid within one sync -> target: mtime-preservation and unstaged-edit tests pass; outputs byte-identical
+  > evidence: executor (opus): core.write_if_changed + _set_frontmatter byte compare; sync generated files via write_if_changed. Red-first 6 failed on HEAD. Spec pass scout (haiku) MET; verifier (sonnet) CONFIRMED: 16 LF/CRLF/CR/BOM/no-EOL/invalid-UTF8 cases byte-identical old vs new. 11 outputs byte-identical base vs after on synthetic + snapshot (2026-11-26)
+- [x] Step 3: `orient` computes `status()` once and passes it to `next_item` and `orient_digest`; standalone commands unchanged -> target: same-item tests pass; orient output byte-identical
+  > evidence: executor (opus): orient builds one status() and passes st to next_item, drift_check, orient_digest; standalone next/digest load fresh. test_orient_builds_one_status_snapshot (3 -> 1), same-item tests with dependency/wait/claim. verifier CONFIRMED no shared-payload mutation, digest scope unchanged (2026-11-26)
+- [x] Step 4: After-benchmark plus full suite -> target: `pytest tests/ -q` green; median improvement >= 15 % recorded for both commands
+  > evidence: after: synthetic sync 0.484/0.610 s (-53%), snapshot sync 0.762/1.119 (-52..-62%); orient 3 alternating 10-sample rounds -19/-22/-19% (0.989->0.798, 0.920->0.721, 0.888->0.716), snapshot -18..-27%. pytest tests/ -q: 1111 passed, 1 skipped. Hook timings only, no full-session claim (2026-11-26)
+
+## ⚖️ Rulings
+
+- **Ruling (2026-11-26, owner):** Orient's 15% bar is judged on alternating A/B rounds (-19 to -22%); one noisy single baseline showed -13%. Accepted. Standalone next still calls status() twice, left as is (fresh-load rule).

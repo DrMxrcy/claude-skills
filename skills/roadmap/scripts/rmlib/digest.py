@@ -704,10 +704,11 @@ def digest(root: Path, since: str = "last", *, conflicts: bool = False,
 
 
 def _run(root: Path, since: str, key: str, owner: str | None,
-         now: datetime.datetime | None, record: bool, conflicts: bool = False) -> dict:
+         now: datetime.datetime | None, record: bool, conflicts: bool = False,
+         st: dict | None = None) -> dict:
     when, label = resolve_since(root, since, key, owner, now)
     last = str(since).strip().lower() == "last" and label == "last run"
-    d = collect(root, when, now=now, conflicts=conflicts,
+    d = collect(root, when, now=now, st=st, conflicts=conflicts,
                 base_snapshot=read_snapshot(root, key, owner) if last else None)
     snap = d.pop("_snapshot")
     d["label"] = label
@@ -722,14 +723,16 @@ ORIENT_ATTENTION = 2          # attention items named on orient's line
 
 
 def orient_digest(root: Path, owner: str | None = None,
-                  now: datetime.datetime | None = None, record: bool = True) -> dict | None:
+                  now: datetime.datetime | None = None, record: bool = True,
+                  st: dict | None = None) -> dict | None:
     """Compact digest since this owner's previous orient (DEFAULT_SINCE the
     first time), then — when `record` — restamp. None outside git or on any
-    trouble: orient runs from a SessionStart hook and must never fail."""
+    trouble: orient runs from a SessionStart hook and must never fail. `st` is
+    orient's status() snapshot (plan 65); without it the state loads fresh."""
     try:
         if stamp_path(root) is None:
             return None
-        d = _run(root, "last", "orient", owner, now, record)
+        d = _run(root, "last", "orient", owner, now, record, st=st)
     except Exception:  # noqa: BLE001
         return None
     return {"since": d["since"], "until": d["until"],

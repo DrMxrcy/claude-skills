@@ -40,10 +40,10 @@ def _record_last_seen_sha(root: Path) -> None:
     write_config(root, cfg)
 
 
-def drift_check(root: Path) -> str | None:
+def drift_check(root: Path, st: dict | None = None) -> str | None:
     """If the repo has commits since last check-off and the current version still has
     unfinished work, return a nudge message; otherwise None. Never raises; safe no-op
-    without .roadmap/ or git."""
+    without .roadmap/ or git. `st` reuses a status() payload already in hand."""
     try:
         cfg = read_config(root)
     except (FileNotFoundError, json.JSONDecodeError, KeyError):
@@ -66,7 +66,8 @@ def drift_check(root: Path) -> str | None:
         return None
     if n <= 0:
         return None
-    st = status(root)
+    if st is None:
+        st = status(root)
     ver = st["currentVersion"]
     unfinished = [i for i in st["items"] if i["version"] == ver and i["pct"] < 100]
     if not unfinished:
@@ -103,9 +104,12 @@ def _git_state(root: Path) -> dict:
     return {"branch": branch, "dirtyFiles": dirty, "recentCommits": log}
 
 
-def orient(root: Path) -> dict | None:
+def orient(root: Path, with_digest: bool = False) -> dict | None:
     """Session orientation: project, progress, next item, drift, skill versions.
-    Returns None when .roadmap/ is absent — safe for hooks."""
+    Returns None when .roadmap/ is absent — safe for hooks. `with_digest` adds
+    `digest` (plan 45: changes since this owner's previous orient, restamped).
+    One status() snapshot feeds the whole payload, the next pick and the digest
+    (plan 65) — orient runs in every SessionStart hook."""
     if not (roadmap_dir(root) / "config.json").exists():
         return None
     cfg = read_config(root)
@@ -116,7 +120,7 @@ def orient(root: Path) -> dict | None:
     steps_total = sum(i["total"] for i in in_ver)
     items_done = sum(1 for i in in_ver if i["pct"] == 100)
     owner = rmowners.default_owner(root)
-    nxt = next_item(root, version=ver, quiet=True, owner=owner)
+    nxt = next_item(root, version=ver, quiet=True, owner=owner, st=st)
     installed = get_version()
     recorded = cfg.get("skillVersion") or "unknown"
     payload = {
@@ -139,7 +143,7 @@ def orient(root: Path) -> dict | None:
         "waitingOn": st.get("waitingOn") or [],
         "waitingOnly": any(i["lane"] == "waiting" for i in in_ver) and all(
             i["lane"] in ("done", "waiting") for i in in_ver),
-        "drift": drift_check(root),
+        "drift": drift_check(root, st=st),
         "skillVersionInstalled": installed,
         "skillVersionProject": recorded,
         "skillVersionStale": recorded not in ("unknown", installed),
@@ -159,6 +163,10 @@ def orient(root: Path) -> dict | None:
     roles = (cfg.get("settings") or {}).get("buildRoles")
     if isinstance(roles, dict) and roles:
         payload["buildRoles"] = roles
+    if with_digest:
+        dg = rmdigest.orient_digest(root, owner, st=st)
+        if dg is not None:
+            payload["digest"] = dg
     return payload
 
 

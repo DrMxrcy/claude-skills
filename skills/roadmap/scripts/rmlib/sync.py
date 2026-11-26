@@ -9,8 +9,8 @@ from collections import Counter
 from pathlib import Path
 from rmlib.core import (
     AUTO_END, AUTO_START, _norm_version, _set_frontmatter, _version_key,
-    atomic_write, derive_status, display_id, read_config, roadmap_dir,
-    write_config)
+    derive_status, display_id, read_config, roadmap_dir, write_config,
+    write_if_changed)
 from rmlib.parse import (
     CLAIM_STAGES, count_progress, meta_ids, needs_approval, off_plan, parse_plan,
     read_claim, scope_allow, waiting_steps)
@@ -185,10 +185,11 @@ def sync(root: Path, quiet: bool = False) -> None:
             "'<!-- roadmap:auto:end -->'")
     before = text.split(AUTO_START)[0]
     after = text.split(AUTO_END)[1]
-    atomic_write(rm_path, f"{before}{AUTO_START}\n{region}{AUTO_END}{after}")
+    # Unchanged files are left alone (plan 65): same bytes, same mtime.
+    write_if_changed(rm_path, f"{before}{AUTO_START}\n{region}{AUTO_END}{after}")
     public_text, warnings = render_public_changelog(root)
-    atomic_write(root / "CHANGELOG.md", public_text)
-    atomic_write(root / "CHANGELOG.internal.md", render_internal_changelog(root))
+    write_if_changed(root / "CHANGELOG.md", public_text)
+    write_if_changed(root / "CHANGELOG.internal.md", render_internal_changelog(root))
     if not quiet:
         for w in warnings:
             print(f"warning: {w}", file=sys.stderr)
@@ -928,7 +929,7 @@ def warn_incomplete_deps(root: Path, plan_id: int, force: bool = False) -> list[
 
 def next_item(root: Path, version: str | None = None,
               force: bool = False, quiet: bool = False,
-              owner: str | None = None) -> dict | None:
+              owner: str | None = None, st: dict | None = None) -> dict | None:
     """Pick the next unfinished item in `version` (default: currentVersion).
 
     Order: explicit `order` field, then id. Skips items whose `dependsOn` targets are
@@ -937,8 +938,11 @@ def next_item(root: Path, version: str | None = None,
     hold). Prints skipped items, and the settings.wipLimit warning, to stderr
     unless quiet=True. Returns an enriched
     status row, or None if every item is done / only blocked or held remain.
+    `st` reuses a status() payload already in hand (orient, plan 65); without
+    it the state is loaded fresh.
     """
-    st = status(root)
+    if st is None:
+        st = status(root)
     ver = _norm_version(version or st["currentVersion"])
     # A `waiting` item (plan 46) has nothing to do until a wait falls due; a due
     # one comes first (most overdue first) — verifying it is the next thing to do.

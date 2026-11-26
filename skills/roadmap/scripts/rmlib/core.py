@@ -82,6 +82,29 @@ def atomic_write(path: Path, text: str) -> None:
         raise
 
 
+def _disk_bytes(text: str) -> bytes:
+    """The bytes atomic_write's text-mode write puts on disk for `text`."""
+    if os.linesep != "\n":
+        text = text.replace("\n", os.linesep)
+    return text.encode("utf-8")
+
+
+def write_if_changed(path: Path, text: str, current: bytes | None = None) -> bool:
+    """atomic_write, skipped when the file already holds exactly those bytes, so
+    its mtime survives: parse._CACHE (keyed on mtime) stays valid for the rest of
+    the run and editors and file watchers see no churn. `current` is the file's
+    bytes when the caller already read them. True when the file was written."""
+    if current is None:
+        try:
+            current = path.read_bytes()
+        except OSError:
+            current = None
+    if current is not None and current == _disk_bytes(text):
+        return False
+    atomic_write(path, text)
+    return True
+
+
 def read_config(root: Path) -> dict:
     return json.loads((roadmap_dir(root) / "config.json").read_text(encoding="utf-8"))
 
@@ -197,10 +220,14 @@ def derive_status(done: int, total: int) -> str:
 
 
 def _set_frontmatter(path: Path, key: str, value: str) -> None:
-    text = path.read_text(encoding="utf-8")
+    """Set a frontmatter field; the file is rewritten only when its bytes change
+    (sync calls this for every plan on every run)."""
+    raw = path.read_bytes()
+    # Universal newlines, as read_text would give.
+    text = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
     new, n = re.subn(rf"(?m)^{key}:.*$", f"{key}: {value}", text, count=1)
     if n:
-        atomic_write(path, new)
+        write_if_changed(path, new, current=raw)
 
 
 def _norm_version(v: str) -> str:

@@ -61,7 +61,7 @@ _Full work log — every item, including internal/dev work. The curated public c
 
 ### ⚡ Improved
 - Agent fleet slimmed per fold-subagents guidance, gated on golden-task evals
-- (pending) Sync and orient run on every session start and Stop; on a 1,000-plan project each took about 1.5 s
+- Sync and orient run on every session start and Stop; on a 1,000-plan project each took about 1.5 s
 
 ## v0.18.0 — 2026-10-21
 
