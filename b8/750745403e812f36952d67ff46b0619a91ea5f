@@ -1,0 +1,53 @@
+skills/roadmap/scripts/rmlib/core.py
+  s_c5f9ca4c89b93c::t_79bcab172351da 85-107
+  s_c5f9ca4c89b93c::t_2aa74cd2c19243 223-227,230
+skills/roadmap/scripts/rmlib/report.py
+  s_c5f9ca4c89b93c::t_403464b2679109 43,46
+  s_c5f9ca4c89b93c::t_e1b219c1b22dfb 146
+  s_c5f9ca4c89b93c::t_b52c337e5116a6 166-169
+  s_c5f9ca4c89b93c::t_918ecb6e11b225 69-70
+  s_c5f9ca4c89b93c::t_3002f55db30c34 107,109-112
+  s_c5f9ca4c89b93c::t_2341bc71847d51 123
+tests/test_roadmap_hook_perf.py
+  s_c5f9ca4c89b93c::t_b2d90544bdb2a0 1-189
+  s_c5f9ca4c89b93c::t_898666ba47118d 190-238
+skills/roadmap/scripts/roadmap.py
+  s_c5f9ca4c89b93c::t_43913ebe3abc65 875-878
+skills/roadmap/scripts/rmlib/sync.py
+  s_c5f9ca4c89b93c::t_ff821733fd0c7b 941-942,944-945
+  s_c5f9ca4c89b93c::t_4182e9dd82876b 12-13
+  s_c5f9ca4c89b93c::t_a8e2638ce4cf12 188-189,191-192
+  s_c5f9ca4c89b93c::t_7137ac41c07478 932
+.roadmap/config.json
+  s_c5f9ca4c89b93c::t_c6b5b6b1b15632 697
+skills/roadmap/scripts/rmlib/digest.py
+  s_c5f9ca4c89b93c::t_6d6382ff606fb5 726-727,730-731,735
+  s_c5f9ca4c89b93c::t_49735e5b111c3e 707-708,711
+.roadmap/plans/065-faster-orient-and-sync-hooks-skip-byte-identical-writes-one-status-per-orient.md
+  s_c5f9ca4c89b93c::t_c6b5b6b1b15632 35-36
+  s_c5f9ca4c89b93c::t_c9c782c5048111 43-46
+  s_c5f9ca4c89b93c::t_eca12daaf520b8 6,37-42
+skills/roadmap/scripts/bench_hooks.py
+  s_c5f9ca4c89b93c::t_dfbea17aa5bd0c 1-73,75-76,79-83,86-204
+  s_c5f9ca4c89b93c::t_bbf3a14362866c 74,77-78,84-85
+ROADMAP.md
+  s_c5f9ca4c89b93c::t_eca12daaf520b8 26,43
+CHANGELOG.internal.md
+  s_c5f9ca4c89b93c::t_eca12daaf520b8 64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b8750745403e812f36952d67ff46b0619a91ea5f",
+  "prompts": {},
+  "sessions": {
+    "s_c5f9ca4c89b93c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77ad2412-08e4-4053-b5bf-fc6d2d8438bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
