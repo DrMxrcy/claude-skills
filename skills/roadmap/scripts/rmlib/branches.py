@@ -580,6 +580,14 @@ def _unmerged_heads(root: Path, trunk: str, trunk_sha: str,
             if (trunk_sha, sha) in _UNMERGED}
 
 
+def _real(path: str) -> str:
+    """Real path for comparing checkouts (symlinks like /tmp -> /private/tmp)."""
+    try:
+        return str(Path(path).resolve())
+    except (OSError, RuntimeError):
+        return str(path)
+
+
 def stale_days_setting(settings: dict | None) -> int:
     """settings.staleDays as an int; anything unparsable is the default."""
     try:
@@ -648,6 +656,10 @@ def worktrees(root: Path, trunk: str | None = None, integration=_FROM_SETTINGS,
                 if resolved and trunk_sha and loose else {})
     heads = _head_facts(root, loose.values()) if loose else {}
     sig = (trunk_sha, tuple(sorted((b["name"], b["sha"]) for b in data["branches"])))
+    # The checkout this runs from is never offered for removal (plan 67):
+    # compare real paths of the root and its git toplevel with each worktree.
+    top = (_git(root, "rev-parse", "--show-toplevel") or "").strip()
+    here = {_real(p) for p in (str(root), top) if p}
     rows, pending = [], {}
     for w in facts:
         b = by_name.get(w["branch"] or "")
@@ -674,6 +686,8 @@ def worktrees(root: Path, trunk: str | None = None, integration=_FROM_SETTINGS,
             reasons.append("locked")
         if on_trunk:
             reasons.append("trunk checkout")
+        if _real(w["path"]) in here:
+            reasons.append("current checkout")
         detached = w["detached"] or w["branch"] is None
         if detached:
             reasons.append("detached")

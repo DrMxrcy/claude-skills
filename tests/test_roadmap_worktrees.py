@@ -143,6 +143,38 @@ def test_merged_clean_idle_worktree_is_safe_and_shows_idle(branches, small):
     assert "idle " in line and "  yes  " in line
 
 
+def test_current_checkout_is_never_safe(branches, small):
+    # run from inside the merged, clean worktree: it must not offer to remove itself
+    repo, paths = small
+    here = Path(paths["merged"])
+    rows = _by_path(branches.worktrees(here)["rows"])
+    me = rows[str(here.resolve())]
+    assert me["safe"] is False and me["removeCmd"] is None
+    assert me["reason"] == "current checkout"
+    # a subdirectory of it resolves to the same toplevel
+    (here / "sub").mkdir()
+    me = _by_path(branches.worktrees(here / "sub")["rows"])[str(here.resolve())]
+    assert (me["safe"], me["reason"]) == (False, "current checkout")
+    # from the main checkout the same worktree is still safe
+    assert _by_path(branches.worktrees(repo)["rows"])[str(here.resolve())]["safe"]
+
+
+def test_cli_inside_linked_worktree_never_offers_itself(roadmap, branches, runs,
+                                                         repo, monkeypatch, capsys,
+                                                         tmp_path_factory):
+    paths = _fourteen(roadmap, runs, repo, monkeypatch, tmp_path_factory)
+    monkeypatch.chdir(paths[1])                  # merged, clean, would be safe
+    assert roadmap.main(["status", "--worktrees", "--json"]) == 0
+    wt = json.loads(capsys.readouterr().out)["worktrees"]
+    me = next(r for r in wt["rows"]
+              if Path(r["path"]).exists() and str(Path(r["path"]).resolve()) == paths[1])
+    assert (me["safe"], me["reason"], me["removeCmd"]) == (False, "current checkout", None)
+    assert roadmap.main(["status", "--worktrees"]) == 0
+    out = capsys.readouterr().out
+    assert f"git worktree remove {paths[1]}" not in out
+    assert "no (current checkout)" in out
+
+
 def test_idle_threshold_follows_stale_days(branches, small):
     # a threshold no commit date can exceed: idle is no longer stale
     idle = _rows(branches, small, stale_days=100000)["idle"]
