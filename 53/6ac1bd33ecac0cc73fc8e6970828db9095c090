@@ -1,0 +1,27 @@
+.roadmap/config.json
+  s_c5f9ca4c89b93c::t_ae3dcb47705882 710-711
+CHANGELOG.md
+  s_c5f9ca4c89b93c::t_ae3dcb47705882 36
+agy-plugin/plugins/roadmap/plugin.json
+  s_c5f9ca4c89b93c::t_634711f9ce04f1 3
+codex-plugin/plugins/roadmap/plugin.json
+  s_c5f9ca4c89b93c::t_5a017a41de1210 3
+skills/roadmap/VERSION
+  s_c5f9ca4c89b93c::t_6ed64a60be9e2f 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "536ac1bd33ecac0cc73fc8e6970828db9095c090",
+  "prompts": {},
+  "sessions": {
+    "s_c5f9ca4c89b93c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77ad2412-08e4-4053-b5bf-fc6d2d8438bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
