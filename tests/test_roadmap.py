@@ -2815,7 +2815,9 @@ def test_worktrees_dirty_unmerged_and_safe_marks(branches, wt_repo):
     assert m["removeCmd"] == f"git worktree remove {m['path']}"
     assert (u["dirty"], u["ahead"], u["safe"]) == (0, 1, False)
     assert u["reason"] == "1 unmerged"
-    assert (x["branch"], x["detached"], x["ahead"], x["safe"]) == (None, True, 0, True)
+    # plan 67: a detached worktree is never safe, even when trunk holds its head
+    assert (x["branch"], x["detached"], x["ahead"], x["safe"]) == (None, True, 0, False)
+    assert x["reason"] == "detached" and x["removeCmd"] is None
     assert x["lastSubject"] == "done work (plan 3)" and x["lastDate"]  # head facts
     assert m["lastSubject"] == "done work (plan 3)" and m["lastDate"]
     # every worktree still exists: nothing was removed
