@@ -214,3 +214,73 @@ def test_claim_help_and_skill_state_the_lock_is_clone_local(roadmap, repo):
     skill = open(os.path.join(os.path.dirname(SCRIPTS), "SKILL.md"),
                  encoding="utf-8").read()
     assert "clone-local" in skill
+
+
+# --- review fixes: per-path re-entrancy, no silent temp lock in git, clear lease --
+
+def test_lock_reentrancy_is_per_lock_file(roadmap, repo, monkeypatch, tmp_path_factory):
+    """Holding one clone's claim lock must not skip taking another clone's."""
+    import fcntl
+    from rmlib import ops
+    other = tmp_path_factory.mktemp("other")
+    subprocess.run(["git", "init", "-q"], cwd=other, check=True)
+    lock_b = ops._claims_lock_path(other)
+    assert lock_b != ops._claims_lock_path(repo)
+    with ops.claims_locked(repo):
+        with ops.claims_locked(other):
+            assert ops._claims_lock_depth(other) == 1
+            with open(lock_b, "a+b") as f:           # really held: a new fd blocks
+                with pytest.raises(BlockingIOError):
+                    fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert ops._claims_lock_depth(other) == 0 and ops._claims_lock_depth(repo) == 1
+    assert ops._claims_lock_depth() == 0
+
+
+def test_claim_refuses_when_git_common_dir_is_unknown_inside_git(roadmap, repo,
+                                                                 monkeypatch):
+    from rmlib import ops
+    _repo(roadmap, repo, monkeypatch)
+    monkeypatch.setattr(ops, "_git_common_dir", lambda root: None)
+    with pytest.raises(ValueError, match="git common dir"):
+        roadmap.set_claim(repo, 1, stage="review", owner="alice")
+    assert roadmap.read_claim(_plan(repo, 1)) is None
+
+
+def test_clear_needs_take_or_token_across_worktrees(roadmap, repo, monkeypatch,
+                                                    capsys, tmp_path_factory):
+    _repo(roadmap, repo, monkeypatch, n=2)
+    _commit_all(repo)
+    wt = tmp_path_factory.mktemp("wt") / "w"
+    _git(repo, "worktree", "add", "-q", str(wt), "-b", "roadmap/1")
+    roadmap.set_claim(repo, 1, stage="review", owner="alice")
+    tok = _lease(roadmap, repo, 1)["token"]
+    with pytest.raises(ValueError, match="held by alice"):
+        roadmap.clear_claim(repo, 1, owner="bob")
+    with pytest.raises(ValueError, match="token"):
+        roadmap.clear_claim(repo, 1, owner="bob", token="0" * 16)
+    monkeypatch.chdir(wt)                       # held in the main checkout
+    with pytest.raises(ValueError, match="held by alice"):
+        roadmap.clear_claim(wt, 1, owner="bob")
+    monkeypatch.chdir(repo)
+    _as(monkeypatch, "bob")
+    capsys.readouterr()
+    assert roadmap.main(["claim", "1", "--clear", "--token", tok]) == 0
+    assert "claim cleared" in capsys.readouterr().out
+    assert roadmap.read_claim(_plan(repo, 1)) is None
+
+
+def test_token_holder_updates_without_stage_from_another_worktree(roadmap, repo,
+                                                                  monkeypatch,
+                                                                  tmp_path_factory):
+    _repo(roadmap, repo, monkeypatch)
+    _commit_all(repo)
+    wt = tmp_path_factory.mktemp("wt") / "w"
+    _git(repo, "worktree", "add", "-q", str(wt), "-b", "roadmap/1")
+    roadmap.set_claim(repo, 1, stage="review", owner="alice")
+    tok = _lease(roadmap, repo, 1)["token"]
+    monkeypatch.chdir(wt)
+    _as(monkeypatch, "worker")                  # default owner, no --owner/--stage
+    roadmap.set_claim(wt, 1, verdict="CONFIRMED", token=tok)
+    lease = _lease(roadmap, wt, 1)
+    assert (lease["owner"], lease["token"], lease["verdict"]) == ("alice", tok,
+                                                                  "CONFIRMED")

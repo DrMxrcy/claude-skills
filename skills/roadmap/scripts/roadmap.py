@@ -747,8 +747,8 @@ def main(argv: list[str]) -> int:
         if args.command == "claim":
             if args.clear and any(v is not None for v in
                                   (args.stage, args.verdict, args.note, args.branch,
-                                   args.landed, args.token, args.expect_rev)):
-                p_claim.error("--clear takes only --owner and --take")
+                                   args.landed, args.expect_rev)):
+                p_claim.error("--clear takes only --owner, --take and --token")
             if args.landed is not None and (args.take or any(
                     v is not None for v in (args.stage, args.verdict, args.note,
                                             args.branch, args.owner, args.token,
@@ -772,7 +772,8 @@ def main(argv: list[str]) -> int:
                 p_claim.error("no item id given")
             if args.clear:
                 for plan_id, cleared in clear_claims(root, plan_ids, owner=args.owner,
-                                                     take=args.take).items():
+                                                     take=args.take,
+                                                     token=args.token).items():
                     print(f"#{plan_id}: claim cleared" if cleared
                           else f"#{plan_id}: no claim to clear")
                 return 0
