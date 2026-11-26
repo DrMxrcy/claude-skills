@@ -1,0 +1,3 @@
+# Opt-in multi-item reservation with lease tokens before worktree dispatch
+
+Explicit opt-in for multiple active items. Reserve against an integration revision with a unique lease token before assigning a worktree; revalidate after waits and before apply/check. Prove one winner when two sessions pick the same item, owner-safe expiry/reclaim, dependency and conflict stops, no lost updates. Clone-local locks only (git common dir pattern from runs/slots); refuse to claim cross-host exclusivity without an explicit coordinator. Workers produce patches and evidence; the integration parent alone marks checkboxes.
