@@ -620,8 +620,9 @@ def worktrees(root: Path, trunk: str | None = None, integration=_FROM_SETTINGS,
     branch), merged / landed, last commit date + subject, `stale` +
     `staleReason` (path missing, prunable, or no commit for more than
     `stale_days` — default settings.staleDays), and `safe` — clean, attached
-    to a branch, not locked, not the trunk, not stale, and its branch fully
-    merged into trunk (plan 67: a detached or stale worktree is never safe).
+    to a branch, not locked, not the trunk, path present, and its branch fully
+    merged into trunk (plan 67: a detached, missing or prunable worktree is
+    never safe; idle alone is informational and does not block it).
     `reason` says why a row is not safe; `removeCmd` is the command for a
     safe one (printed, never run). Returns {"trunk": name|None, "rows": [...]};
     rows are empty outside git. Item mapping and lanes are the caller's (sync)."""
@@ -687,13 +688,14 @@ def worktrees(root: Path, trunk: str | None = None, integration=_FROM_SETTINGS,
         if resolved is None:
             reasons.append("no trunk")
         # Stale (plan 67): a missing path, a prunable entry, or no commit for
-        # longer than the stale threshold. Never safe to remove unattended.
+        # longer than the stale threshold. Missing/prunable is never safe;
+        # idle alone is informational and does not block SAFE.
         missing = not Path(w["path"]).is_dir()
         idle = bool(date) and _is_stale(date, stale_days, now)
         stale_reason = ("missing path" if missing else "prunable" if w["prunable"]
                         else f"idle {(now - _when(date)).days}d" if idle else None)
-        if stale_reason and not w["prunable"]:   # prunable already says "missing"
-            reasons.append(f"stale ({stale_reason})")
+        if missing and not w["prunable"]:   # prunable already says "missing"
+            reasons.append("stale (missing path)")
         # Commits nothing else holds: 0 whenever trunk has them all.
         unique = 0 if ahead == 0 else None
         if unique is None and w["head"]:

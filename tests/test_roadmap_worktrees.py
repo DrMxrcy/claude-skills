@@ -1,6 +1,7 @@
 """Multi-worktree observability (plan 67): status --worktrees rows carry
 detached / head / unique / claimOwner / claimStage / gate / stale facts, and
-SAFE = yes only for clean, attached, merged, non-stale worktrees."""
+SAFE = yes only for clean, attached, merged worktrees whose path exists
+(ruling: idle alone is informational, never blocks SAFE)."""
 import datetime
 import importlib
 import json
@@ -55,7 +56,7 @@ def small(repo, tmp_path_factory):
     dirty    - branch at main tip, one file        -> unsafe: dirty
     a / b    - a: main+c1+c2, b: main+c1+c3        -> one unique commit each
     loose    - detached at main + one loose commit -> one unique commit
-    idle     - branch at the OLD init commit       -> stale (idle)
+    idle     - branch at the OLD init commit       -> stale (idle), still safe
     gone     - branch at main tip, dir removed     -> stale (missing path)"""
     _git(repo, "symbolic-ref", "HEAD", "refs/heads/main")
     _commit(repo, "init", date=OLD)
@@ -92,9 +93,9 @@ def test_only_clean_attached_merged_fresh_worktree_is_safe(branches, small):
     rows = _rows(branches, small)
     assert {k: r["safe"] for k, r in rows.items()} == {
         "merged": True, "detached": False, "dirty": False, "a": False,
-        "b": False, "loose": False, "idle": False, "gone": False}
-    assert rows["merged"]["removeCmd"] and not any(
-        r["removeCmd"] for k, r in rows.items() if k != "merged")
+        "b": False, "loose": False, "idle": True, "gone": False}
+    assert not any(r["removeCmd"] for k, r in rows.items()
+                   if k not in ("merged", "idle"))
 
 
 def test_detached_worktree_is_never_safe(branches, small):
@@ -119,21 +120,33 @@ def test_dirty_worktree_is_unsafe(branches, small):
     assert "1 dirty" in d["reason"]
 
 
-def test_missing_and_idle_worktrees_are_stale_and_unsafe(branches, small):
+def test_missing_worktree_is_stale_and_unsafe(branches, small):
     rows = _rows(branches, small)
-    gone, idle, fresh = rows["gone"], rows["idle"], rows["merged"]
+    gone, fresh = rows["gone"], rows["merged"]
     assert gone["stale"] is True and gone["staleReason"] == "missing path"
-    assert gone["safe"] is False
-    assert idle["merged"] is True and idle["dirty"] == 0
-    assert idle["stale"] is True and idle["staleReason"].startswith("idle ")
-    assert idle["safe"] is False and "stale" in idle["reason"]
+    assert gone["safe"] is False and gone["removeCmd"] is None
     assert (fresh["stale"], fresh["staleReason"]) == (False, None)
 
 
+def test_merged_clean_idle_worktree_is_safe_and_shows_idle(branches, small):
+    idle = _rows(branches, small)["idle"]
+    assert (idle["merged"], idle["dirty"], idle["detached"]) == (True, 0, False)
+    assert idle["stale"] is True and idle["staleReason"].startswith("idle ")
+    assert idle["safe"] is True and idle["reason"] is None
+    assert idle["removeCmd"] == f"git worktree remove {idle['path']}"
+    from rmlib.sync import format_worktrees
+    line = next(l for l in format_worktrees(
+        {"count": 1, "safe": 1, "warnAt": 20, "over": False,
+         "rows": [{**idle, "item": None, "displayId": None, "lane": None,
+                   "stage": None, "claimOwner": None, "gate": None}]}
+    ).splitlines() if l.rstrip().endswith(idle["path"]))
+    assert "idle " in line and "  yes  " in line
+
+
 def test_idle_threshold_follows_stale_days(branches, small):
-    # a threshold no commit date can exceed: idle is no longer stale -> safe
+    # a threshold no commit date can exceed: idle is no longer stale
     idle = _rows(branches, small, stale_days=100000)["idle"]
-    assert (idle["stale"], idle["safe"]) == (False, True)
+    assert (idle["stale"], idle["staleReason"], idle["safe"]) == (False, None, True)
 
 
 def test_worktree_facts_never_remove_anything(branches, small):
@@ -245,7 +258,7 @@ EXPECT = {   # n: (branch, detached, dirty, ahead, unique, owner, stage, gate, s
     8: ("roadmap/6", False, 0, 2, 1, None, None, None, False, False),
     9: ("roadmap/7", False, None, 0, 0, None, None, None, True, False),
     10: ("roadmap/8", False, 0, 0, 0, None, None, None, False, False),
-    11: ("roadmap/9", False, 0, 0, 0, None, None, None, True, False),
+    11: ("roadmap/9", False, 0, 0, 0, None, None, None, True, True),
     12: ("chore/tidy", False, 0, 0, 0, None, None, None, False, True),
     13: ("roadmap/10", False, 0, 1, 1, "bob", None, None, False, False),
     14: (None, True, 1, 0, 0, None, None, None, False, False),
@@ -267,7 +280,7 @@ def test_fourteen_worktrees_every_row_and_fast(roadmap, branches, runs, repo,
           file=sys.__stderr__)
     assert elapsed < 3.0, f"status --worktrees took {elapsed:.2f}s"
     wt = json.loads(capsys.readouterr().out)["worktrees"]
-    assert wt["count"] == 14 and wt["safe"] == 3
+    assert wt["count"] == 14 and wt["safe"] == 4
     rows = {}
     for r in wt["rows"]:
         key = str(Path(r["path"]).resolve()) if Path(r["path"]).exists() else r["path"]
@@ -287,7 +300,7 @@ def test_fourteen_worktrees_every_row_and_fast(roadmap, branches, runs, repo,
     assert roadmap.main(["status", "--worktrees"]) == 0
     assert time.monotonic() - t < 3.0
     out = capsys.readouterr().out.splitlines()
-    assert out[0] == "worktrees: 14 linked · 3 safe to remove"
+    assert out[0] == "worktrees: 14 linked · 4 safe to remove"
     header = out[1].split()
     for col in ("BRANCH", "UNIQUE", "OWNER", "STAGE", "GATE", "STALE", "SAFE"):
         assert col in header, col
@@ -297,9 +310,9 @@ def test_fourteen_worktrees_every_row_and_fast(roadmap, branches, runs, repo,
     assert "alice" in line[3] and "pass" in line[3]
     assert "bob" in line[4] and "fail" in line[4]
     assert "missing path" in line[9] and "idle " in line[11]
-    assert out[-4].startswith("safe to remove")
-    assert {l.strip() for l in out[-3:]} == {
-        f"git worktree remove {paths[n]}" for n in (1, 2, 12)}
+    assert out[-5].startswith("safe to remove")
+    assert {l.strip() for l in out[-4:]} == {
+        f"git worktree remove {paths[n]}" for n in (1, 2, 11, 12)}
     assert _git(repo, "worktree", "list", "--porcelain") == before
     assert _git(repo, "for-each-ref", "refs/heads") == refs
 
