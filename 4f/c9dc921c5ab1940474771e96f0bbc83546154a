@@ -1,0 +1,27 @@
+ROADMAP.md
+  s_c5f9ca4c89b93c::t_fac0d988a1bb14 26,43
+CHANGELOG.internal.md
+  s_c5f9ca4c89b93c::t_fac0d988a1bb14 49
+.roadmap/plans/067-multi-worktree-observability-extend-status-worktrees-with-detached-dirty-unique-commit-claim-gate-and-stale-state.md
+  s_c5f9ca4c89b93c::t_8ba887d251cf0f 35-38
+  s_c5f9ca4c89b93c::t_fac0d988a1bb14 6,33-34
+  s_c5f9ca4c89b93c::t_4cc065524c5886 31-32
+.roadmap/config.json
+  s_c5f9ca4c89b93c::t_4cc065524c5886 697
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4fc9dc921c5ab1940474771e96f0bbc83546154a",
+  "prompts": {},
+  "sessions": {
+    "s_c5f9ca4c89b93c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77ad2412-08e4-4053-b5bf-fc6d2d8438bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
