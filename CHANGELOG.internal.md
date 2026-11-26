@@ -46,6 +46,8 @@ _Full work log — every item, including internal/dev work. The curated public c
 - Separate from the multi-CLI council. Run inside OpenCode it uses OpenCode's current model; inside Claude Code, Claude's.
 - Upstream statewide roadmap changes: changelog repo rules, summary+bullets style, T3 Orchestrator V2 routing
 - Upstream statewide adversarial-review runner changes: --parallel, measured usage, repo doc deny, limit classify
+- (pending) Multi-worktree observability: extend status --worktrees with detached/dirty/unique-commit, claim, gate and stale state
+- (pending) Opt-in multi-item reservation with lease tokens before worktree dispatch
 
 ### 🐛 Fixed
 - bug --found-in writes the Fix step before refusing a claim held by another owner
@@ -54,6 +56,7 @@ _Full work log — every item, including internal/dev work. The curated public c
 - adversarial-review: diff target caps context before redaction, so a secret cut at the cap can leak a prefix
 - test_agy_cli_plugin_validate expects [ok] but agy 1.4.6 prints Validation passed
 - Dashboard: completed items show the same grey dot as planned ones, so done work is not recognisable at a glance
+- (pending) Per-session digest cursor: one session must not consume another session's unread digest events
 
 ### ⚡ Improved
 - Agent fleet slimmed per fold-subagents guidance, gated on golden-task evals

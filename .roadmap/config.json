@@ -1,7 +1,7 @@
 {
   "project": "claude-skills",
   "currentVersion": "0.19.0",
-  "nextId": 66,
+  "nextId": 69,
   "items": [
     {
       "id": 1,
@@ -650,6 +650,33 @@
       "version": "0.19.0",
       "file": "plans/065-faster-orient-and-sync-hooks-skip-byte-identical-writes-one-status-per-orient.md",
       "note": "Sync and orient run on every session start and Stop; on a 1,000-plan project each took about 1.5 s",
+      "audience": "internal"
+    },
+    {
+      "id": 66,
+      "slug": "per-session-digest-cursor-one-session-must-not-consume-another-session-s-unread-digest-events",
+      "title": "Per-session digest cursor: one session must not consume another session's unread digest events",
+      "type": "bug",
+      "version": "0.19.0",
+      "file": "plans/066-per-session-digest-cursor-one-session-must-not-consume-another-session-s-unread-digest-events.md",
+      "audience": "internal"
+    },
+    {
+      "id": 67,
+      "slug": "multi-worktree-observability-extend-status-worktrees-with-detached-dirty-unique-commit-claim-gate-and-stale-state",
+      "title": "Multi-worktree observability: extend status --worktrees with detached/dirty/unique-commit, claim, gate and stale state",
+      "type": "feature",
+      "version": "0.19.0",
+      "file": "plans/067-multi-worktree-observability-extend-status-worktrees-with-detached-dirty-unique-commit-claim-gate-and-stale-state.md",
+      "audience": "internal"
+    },
+    {
+      "id": 68,
+      "slug": "opt-in-multi-item-reservation-with-lease-tokens-before-worktree-dispatch",
+      "title": "Opt-in multi-item reservation with lease tokens before worktree dispatch",
+      "type": "feature",
+      "version": "0.19.0",
+      "file": "plans/068-opt-in-multi-item-reservation-with-lease-tokens-before-worktree-dispatch.md",
       "audience": "internal"
     }
   ],
