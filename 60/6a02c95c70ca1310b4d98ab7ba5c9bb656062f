@@ -1,0 +1,50 @@
+skills/roadmap/scripts/rmlib/parse.py
+  s_c5f9ca4c89b93c::t_da4caf15207c3f 275,278-279,284-285
+  s_c5f9ca4c89b93c::t_2e4eb11bd8bb4a 80-84
+skills/roadmap/scripts/roadmap.py
+  s_c5f9ca4c89b93c::t_e3902dbab8d4e6 750
+  s_c5f9ca4c89b93c::t_9e62a61d552b93 754-755
+  s_c5f9ca4c89b93c::t_4709920a6b88a7 781-782,784
+  s_c5f9ca4c89b93c::t_75170a219c7a4d 403-406
+  s_c5f9ca4c89b93c::t_cf19d104e15426 425-431
+skills/roadmap/scripts/rmlib/ops.py
+  s_c5f9ca4c89b93c::t_de069b27b86c90 517-527,529-533,536-543
+  s_c5f9ca4c89b93c::t_82ebc5470fbd69 759-776
+  s_c5f9ca4c89b93c::t_579994fbdcc513 350-351,355-452
+  s_c5f9ca4c89b93c::t_594caa317ad05f 473-481
+  s_c5f9ca4c89b93c::t_f3a99daed0efde 583-584
+  s_c5f9ca4c89b93c::t_deb37768fb1159 82-93
+  s_c5f9ca4c89b93c::t_f8759a1bbe4667 33
+  s_c5f9ca4c89b93c::t_90998380e18628 508
+  s_c5f9ca4c89b93c::t_3cb6645f1b3c61 668-672
+  s_c5f9ca4c89b93c::t_766018975c88cd 463-464
+  s_c5f9ca4c89b93c::t_2d5d2245feb4c6 1632-1635,1642-1646
+  s_c5f9ca4c89b93c::t_72f8d1ae47f1c1 1636-1641
+  s_c5f9ca4c89b93c::t_5da8200e2f3c5d 564-565
+  s_c5f9ca4c89b93c::t_a71c44c45d996d 25
+  s_c5f9ca4c89b93c::t_0ce2f4cb1bede8 570,572-573
+  s_c5f9ca4c89b93c::t_24732da23818d4 593-598,605-613
+  s_c5f9ca4c89b93c::t_0dbb092bcf1ea0 5,8,11
+  s_c5f9ca4c89b93c::t_1552086cb8ec97 558
+  s_c5f9ca4c89b93c::t_a4b806efe848a3 453-454
+tests/test_roadmap_claim_lease.py
+  s_c5f9ca4c89b93c::t_3721abf9e45399 1-216
+skills/roadmap/SKILL.md
+  s_c5f9ca4c89b93c::t_e754c4c8a7d70a 309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "606a02c95c70ca1310b4d98ab7ba5c9bb656062f",
+  "prompts": {},
+  "sessions": {
+    "s_c5f9ca4c89b93c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77ad2412-08e4-4053-b5bf-fc6d2d8438bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
