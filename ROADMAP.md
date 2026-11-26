@@ -23,7 +23,7 @@
 
 ### [x] v0.18.0 — 100% · 6 items · shipped 2026-10-21 ([history](CHANGELOG.internal.md))
 
-### [ ] v0.19.0 — 78%
+### [ ] v0.19.0 — 82%
 - [ ] **#28 Council review: plan review and merge gate by multiple agent CLIs** `feature` — 0% ([plan](.roadmap/plans/028-council-review-plan-review-and-merge-gate-by-multiple-agent-clis.md))
 - [x] **#29 Adversarial review skill: multi-CLI review with triage from Claude Code** `feature` — 100% ([plan](.roadmap/plans/029-adversarial-review-skill-multi-cli-review-with-triage-from-claude-code.md))
 - [x] **#30 Honest in-flight tracking: claim branch/stage/verdict per item, branch progress and stage filters in status and dashboard** `feature` — 100% ([plan](.roadmap/plans/030-honest-in-flight-tracking-claim-branch-stage-verdict-per-item-branch-progress-and-stage-filters-in-status-and-dashboard.md))
@@ -44,7 +44,7 @@
 - [ ] **#66 Per-session digest cursor: one session must not consume another session's unread digest events** `bug` — 0% ([plan](.roadmap/plans/066-per-session-digest-cursor-one-session-must-not-consume-another-session-s-unread-digest-events.md))
 - [ ] **#67 Multi-worktree observability: extend status --worktrees with detached/dirty/unique-commit, claim, gate and stale state** `feature` — 0% ([plan](.roadmap/plans/067-multi-worktree-observability-extend-status-worktrees-with-detached-dirty-unique-commit-claim-gate-and-stale-state.md))
 - [ ] **#68 Opt-in multi-item reservation with lease tokens before worktree dispatch** `feature` — 0% ([plan](.roadmap/plans/068-opt-in-multi-item-reservation-with-lease-tokens-before-worktree-dispatch.md))
-- [ ] **#69 Plan slugs are uncapped, so stacked follow-up titles can exceed the 255-byte filename limit** `bug` — 0% ([plan](.roadmap/plans/069-plan-slugs-are-uncapped-so-stacked-follow-up-titles-can-exceed-the-255-byte-filename-limit.md))
+- [x] **#69 Plan slugs are uncapped, so stacked follow-up titles can exceed the 255-byte filename limit** `bug` — 100% ([plan](.roadmap/plans/069-plan-slugs-are-uncapped-so-stacked-follow-up-titles-can-exceed-the-255-byte-filename-limit.md))
 
 ### [x] v0.20.0 — 100%
 - [x] **#27 Parallel-safe roadmap builds: per-item worktrees, fresh-session orchestration, pending-decision handoff and per-item token spend** `feature` — 100% ([plan](.roadmap/plans/027-parallel-safe-roadmap-builds-per-item-worktrees-fresh-session-orchestration-pending-decision-handoff-and-per-item-token-spend.md))

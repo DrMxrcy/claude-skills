@@ -42,6 +42,9 @@ This project uses the **roadmap** skill to stay on-task and ship **high-quality*
 # Agent-neutral project instruction files that receive the same rules block.
 RULES_FILES = ("CLAUDE.md", "AGENTS.md")
 
+# filesystems cap a name at 255 bytes; follow-up titles stack two long titles
+SLUG_MAX = 120
+
 
 def get_version() -> str:
     vf = Path(__file__).resolve().parent.parent.parent / "VERSION"
@@ -114,8 +117,11 @@ def write_config(root: Path, cfg: dict) -> None:
 
 
 def slugify(title: str) -> str:
-    s = re.sub(r"[^a-z0-9]+", "-", title.lower())
-    return s.strip("-")
+    s = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    if len(s) > SLUG_MAX:
+        cut = s[:SLUG_MAX]
+        s = (cut.rsplit("-", 1)[0] if "-" in cut else cut).strip("-")
+    return s
 
 
 def _render_template(name: str, **values) -> str:

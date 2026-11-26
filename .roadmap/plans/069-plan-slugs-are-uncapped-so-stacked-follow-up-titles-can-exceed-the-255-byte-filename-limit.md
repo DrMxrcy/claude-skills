@@ -3,7 +3,7 @@ id: 69
 title: Plan slugs are uncapped, so stacked follow-up titles can exceed the 255-byte filename limit
 type: bug
 version: 0.19.0
-status: planned
+status: done
 created: 2026-11-26
 ---
 
@@ -26,6 +26,9 @@ created: 2026-11-26
 - **Fails if:** any existing plan lookup by file name breaks.
 
 ## 🛠️ Checklist
-- [ ] Step 1: Write a reproduction test
-- [ ] Step 2: Apply the fix
-- [ ] Step 3: Verify suite is green
+- [x] Step 1: Write a reproduction test
+  > evidence: mech-executor (haiku): SLUG_MAX=120 in core.slugify, identical to statewide-app 1cc76a8798. Red-first 3 failed (335-char slug, 200-char word, OSError Errno 63 on new); after 4 passed; pytest tests/ -q 1115 passed, 1 skipped. Review: parent self-review only (diff + byte-compare with statewide copy), no independent reviewer (2026-11-26)
+- [x] Step 2: Apply the fix
+  > evidence: mech-executor (haiku): SLUG_MAX=120 in core.slugify, identical to statewide-app 1cc76a8798. Red-first 3 failed (335-char slug, 200-char word, OSError Errno 63 on new); after 4 passed; pytest tests/ -q 1115 passed, 1 skipped. Review: parent self-review only (diff + byte-compare with statewide copy), no independent reviewer (2026-11-26)
+- [x] Step 3: Verify suite is green
+  > evidence: mech-executor (haiku): SLUG_MAX=120 in core.slugify, identical to statewide-app 1cc76a8798. Red-first 3 failed (335-char slug, 200-char word, OSError Errno 63 on new); after 4 passed; pytest tests/ -q 1115 passed, 1 skipped. Review: parent self-review only (diff + byte-compare with statewide copy), no independent reviewer (2026-11-26)

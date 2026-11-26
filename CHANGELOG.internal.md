@@ -57,7 +57,7 @@ _Full work log — every item, including internal/dev work. The curated public c
 - test_agy_cli_plugin_validate expects [ok] but agy 1.4.6 prints Validation passed
 - Dashboard: completed items show the same grey dot as planned ones, so done work is not recognisable at a glance
 - (pending) Per-session digest cursor: one session must not consume another session's unread digest events
-- (pending) Plan slugs are uncapped, so stacked follow-up titles can exceed the 255-byte filename limit
+- Plan slugs are uncapped, so stacked follow-up titles can exceed the 255-byte filename limit
 
 ### ⚡ Improved
 - Agent fleet slimmed per fold-subagents guidance, gated on golden-task evals
