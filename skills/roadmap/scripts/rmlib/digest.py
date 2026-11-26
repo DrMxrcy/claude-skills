@@ -13,10 +13,13 @@ from branch discovery dates. The "needs attention" list reads the current
 status payload only (ATTENTION: one entry per check).
 
 `--since last` reads a per-user stamp kept in the git common dir
-(`<.git>/roadmap-digest.json` — never tracked, shared by every worktree of the
-clone, keyed by roadmap root and owner). The CLI rewrites it on each digest
-run; `orient` keeps its own key in the same file. Nothing here writes a file
-git tracks.
+(`<.git>/roadmap-digest.json` — never tracked, one file for every worktree of
+the clone). Each cursor is keyed by worktree (absolute toplevel), roadmap root
+and owner, plus `ROADMAP_DIGEST_SESSION` when set (plan 66), so one worktree's
+run never consumes another's unread events; a pre-plan-66 `prefix::owner`
+entry is still read until this cursor has its own. Writes hold a lock in the
+git common dir. The CLI rewrites it on each digest run; `orient` keeps its
+own key in the same file. Nothing here writes a file git tracks.
 Layer: rmcore + rmparse + rmsync + rmincubator + rmruns + rmslots + rmowners
 (read-only apart from the stamp).
 """
@@ -24,6 +27,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import os
 import re
 import subprocess
 from collections import Counter
@@ -42,6 +46,8 @@ from rmlib import runs as rmruns
 from rmlib import slots as rmslots
 
 STAMP_FILE = "roadmap-digest.json"
+STAMP_LOCK = "roadmap-digest"  # <git common dir>/roadmap-digest.lock (plan 66)
+SESSION_ENV = "ROADMAP_DIGEST_SESSION"
 DEFAULT_SINCE = "1d"          # `last` with no stamp yet
 IDEA_PLACEHOLDER = "(add ideas here)"
 _REL_RE = re.compile(r"^(\d+)\s*(m|min|h|d|w)$", re.I)
@@ -120,9 +126,23 @@ def stamp_path(root: Path) -> Path | None:
     return (d if d.is_absolute() else Path(root) / d) / STAMP_FILE
 
 
-def _stamp_key(root: Path, owner: str | None) -> str:
+def _stamp_keys(root: Path, owner: str | None) -> list[str]:
+    """Cursor keys, most specific first: [session key (ROADMAP_DIGEST_SESSION
+    set), worktree key, legacy key]. Writes go to the first only; reads take
+    the first that holds the field, so a new session starts from its
+    worktree's cursor and the first run after the plan-66 upgrade starts from
+    the old shared `prefix::owner` entry (left in place, never rewritten)."""
     prefix = (_git_text(root, "rev-parse", "--show-prefix") or "").strip()
-    return f"{prefix}::{owner or ''}"
+    top = (_git_text(root, "rev-parse", "--show-toplevel") or "").strip()
+    legacy = f"{prefix}::{owner or ''}"
+    tree = f"{top}::{legacy}"
+    session = os.environ.get(SESSION_ENV, "").strip()
+    return ([f"{tree}::session={session}"] if session else []) + [tree, legacy]
+
+
+def _stamp_key(root: Path, owner: str | None) -> str:
+    """The key this run writes (see _stamp_keys)."""
+    return _stamp_keys(root, owner)[0]
 
 
 def _read_stamps(path: Path) -> dict:
@@ -133,22 +153,27 @@ def _read_stamps(path: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _entry(root: Path, owner: str | None) -> dict:
+def _entry(root: Path, owner: str | None, key: str) -> dict:
+    """The most specific cursor entry holding `key` ({} when none does)."""
     path = stamp_path(root)
-    entry = _read_stamps(path).get(_stamp_key(root, owner)) if path else None
-    return entry if isinstance(entry, dict) else {}
+    data = _read_stamps(path) if path else {}
+    for k in _stamp_keys(root, owner):
+        entry = data.get(k)
+        if isinstance(entry, dict) and entry.get(key):
+            return entry
+    return {}
 
 
 def read_stamp(root: Path, key: str = "digest",
                owner: str | None = None) -> datetime.datetime | None:
     """When this owner last ran digest (or orient, key="orient") here."""
-    return _parse_iso(_entry(root, owner).get(key))
+    return _parse_iso(_entry(root, owner, key).get(key))
 
 
 def read_snapshot(root: Path, key: str = "digest",
                   owner: str | None = None) -> dict | None:
     """The state seen at that run (snapshot_now's shape, int ids), or None."""
-    snap = _entry(root, owner).get(key + "Snapshot")
+    snap = _entry(root, owner, key).get(key + "Snapshot")
     if not isinstance(snap, dict) or not isinstance(snap.get("items"), dict):
         return None
     try:
@@ -166,22 +191,26 @@ def write_stamp(root: Path, key: str = "digest", owner: str | None = None,
                 snapshot: dict | None = None) -> Path | None:
     """Record `when` (default now) for this owner, and the state seen then
     (`snapshot`), so the next `last` diffs against exactly what this run saw —
-    uncommitted changes included. Never raises; None when there is no git dir
-    to hold it (nothing is ever written in the tree)."""
+    uncommitted changes included. Only this cursor's own key is written; the
+    read-modify-write holds the clone-wide digest lock, so a concurrent
+    writer's entry is never dropped. Never raises; None when there is no git
+    dir to hold it (nothing is ever written in the tree)."""
     try:
         path = stamp_path(root)
         if path is None:
             return None
-        data = _read_stamps(path)
-        entry = data.get(_stamp_key(root, owner))
-        entry = entry if isinstance(entry, dict) else {}
-        entry[key] = iso(when or rmowners.now())
-        if snapshot is not None:
-            entry[key + "Snapshot"] = snapshot
-        else:
-            entry.pop(key + "Snapshot", None)
-        data[_stamp_key(root, owner)] = entry
-        atomic_write(path, json.dumps(data, sort_keys=True, separators=(",", ":")) + "\n")
+        own = _stamp_key(root, owner)
+        with rmslots._locked(root, name=STAMP_LOCK):
+            data = _read_stamps(path)
+            entry = data.get(own)
+            entry = entry if isinstance(entry, dict) else {}
+            entry[key] = iso(when or rmowners.now())
+            if snapshot is not None:
+                entry[key + "Snapshot"] = snapshot
+            else:
+                entry.pop(key + "Snapshot", None)
+            data[own] = entry
+            atomic_write(path, json.dumps(data, sort_keys=True, separators=(",", ":")) + "\n")
         return path
     except OSError:
         return None
