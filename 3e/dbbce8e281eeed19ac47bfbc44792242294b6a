@@ -1,0 +1,40 @@
+tests/test_roadmap_worktrees.py
+  s_c5f9ca4c89b93c::t_3de32b3cd7a654 1-163,165-173,176-226,228-239,241-265,268-314
+  s_c5f9ca4c89b93c::t_d5fdc15d3e9bf5 266-267
+  s_c5f9ca4c89b93c::t_eec16b51fca88b 164,174-175,227,240
+skills/roadmap/scripts/roadmap.py
+  s_c5f9ca4c89b93c::t_5b0aebbedbf828 504-506
+tests/test_roadmap.py
+  s_c5f9ca4c89b93c::t_7a7267f8a77dc0 2818-2820
+skills/roadmap/references/state-model.md
+  s_c5f9ca4c89b93c::t_f0117794226d19 92
+  s_c5f9ca4c89b93c::t_43603b27e66e2b 93
+  s_c5f9ca4c89b93c::t_ec8b3e1a494375 95
+skills/roadmap/scripts/rmlib/sync.py
+  s_c5f9ca4c89b93c::t_9f9d627a587fa0 877-878,881,886-890
+  s_c5f9ca4c89b93c::t_d523c77e2aff22 834,839-842
+  s_c5f9ca4c89b93c::t_1adcd9303cea4b 791-794
+  s_c5f9ca4c89b93c::t_d7aa5cc80698fc 805-806,809-816
+skills/roadmap/scripts/rmlib/branches.py
+  s_c5f9ca4c89b93c::t_3b4a2aa04b143a 583-603,606-615,617-627,629-635
+  s_c5f9ca4c89b93c::t_2a1f43ed2ef8cd 474
+  s_c5f9ca4c89b93c::t_c6512fd1b17a6a 676-678,689-700,704,707,710,714-718
+  s_c5f9ca4c89b93c::t_28b320553d1637 604-605
+  s_c5f9ca4c89b93c::t_235b7af03a5ff2 649-650
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3edbbce8e281eeed19ac47bfbc44792242294b6a",
+  "prompts": {},
+  "sessions": {
+    "s_c5f9ca4c89b93c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77ad2412-08e4-4053-b5bf-fc6d2d8438bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
