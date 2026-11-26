@@ -1,0 +1,25 @@
+.roadmap/config.json
+  s_c5f9ca4c89b93c::t_78af9fdd5d339e 697
+.roadmap/plans/066-per-session-digest-cursor-one-session-must-not-consume-another-session-s-unread-digest-events.md
+  s_c5f9ca4c89b93c::t_2ea481c39ff404 6,35-40
+CHANGELOG.internal.md
+  s_c5f9ca4c89b93c::t_c538c434a56f4b 59
+ROADMAP.md
+  s_c5f9ca4c89b93c::t_538fa6be7d851a 26,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "37188539075177a6962990465ca59e858a5d967b",
+  "prompts": {},
+  "sessions": {
+    "s_c5f9ca4c89b93c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77ad2412-08e4-4053-b5bf-fc6d2d8438bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
