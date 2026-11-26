@@ -23,7 +23,7 @@
 
 ### [x] v0.18.0 — 100% · 6 items · shipped 2026-10-21 ([history](CHANGELOG.internal.md))
 
-### [ ] v0.19.0 — 82%
+### [ ] v0.19.0 — 86%
 - [ ] **#28 Council review: plan review and merge gate by multiple agent CLIs** `feature` — 0% ([plan](.roadmap/plans/028-council-review-plan-review-and-merge-gate-by-multiple-agent-clis.md))
 - [x] **#29 Adversarial review skill: multi-CLI review with triage from Claude Code** `feature` — 100% ([plan](.roadmap/plans/029-adversarial-review-skill-multi-cli-review-with-triage-from-claude-code.md))
 - [x] **#30 Honest in-flight tracking: claim branch/stage/verdict per item, branch progress and stage filters in status and dashboard** `feature` — 100% ([plan](.roadmap/plans/030-honest-in-flight-tracking-claim-branch-stage-verdict-per-item-branch-progress-and-stage-filters-in-status-and-dashboard.md))
@@ -41,7 +41,7 @@
 - [x] **#63 Upstream statewide adversarial-review runner changes: --parallel, measured usage, repo doc deny, limit classify** `feature` — 100% ([plan](.roadmap/plans/063-upstream-statewide-adversarial-review-runner-changes-parallel-measured-usage-repo-doc-deny-limit-classify.md))
 - [x] **#64 Dashboard: completed items show the same grey dot as planned ones, so done work is not recognisable at a glance** `bug` — 100% ([plan](.roadmap/plans/064-dashboard-completed-items-show-the-same-grey-dot-as-planned-ones-so-done-work-is-not-recognisable-at-a-glance.md))
 - [x] **#65 Faster orient and sync hooks: skip byte-identical writes, one status per orient** `chore` — 100% ([plan](.roadmap/plans/065-faster-orient-and-sync-hooks-skip-byte-identical-writes-one-status-per-orient.md))
-- [ ] **#66 Per-session digest cursor: one session must not consume another session's unread digest events** `bug` — 0% ([plan](.roadmap/plans/066-per-session-digest-cursor-one-session-must-not-consume-another-session-s-unread-digest-events.md))
+- [x] **#66 Per-session digest cursor: one session must not consume another session's unread digest events** `bug` — 100% ([plan](.roadmap/plans/066-per-session-digest-cursor-one-session-must-not-consume-another-session-s-unread-digest-events.md))
 - [ ] **#67 Multi-worktree observability: extend status --worktrees with detached/dirty/unique-commit, claim, gate and stale state** `feature` — 0% ([plan](.roadmap/plans/067-multi-worktree-observability-extend-status-worktrees-with-detached-dirty-unique-commit-claim-gate-and-stale-state.md))
 - [ ] **#68 Opt-in multi-item reservation with lease tokens before worktree dispatch** `feature` — 0% ([plan](.roadmap/plans/068-opt-in-multi-item-reservation-with-lease-tokens-before-worktree-dispatch.md))
 - [x] **#69 Plan slugs are uncapped, so stacked follow-up titles can exceed the 255-byte filename limit** `bug` — 100% ([plan](.roadmap/plans/069-plan-slugs-are-uncapped-so-stacked-follow-up-titles-can-exceed-the-255-byte-filename-limit.md))
