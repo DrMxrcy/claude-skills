@@ -2,7 +2,7 @@
 id: 58
 title: OpenCode install target: roadmap and adversarial-review in ~/.config/opencode
 type: feature
-version: 0.19.0
+version: 0.20.0
 status: planned
 created: 2026-10-25
 ---

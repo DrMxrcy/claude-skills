@@ -27,7 +27,7 @@
 - The roadmap stops warning about file length once shipped versions fold away on their own.
 - A calmer dashboard: each fact appears once, pages lead with what matters now, and color only marks real problems.
 
-## v0.20.0 — 2026-10-23
+## v0.20.0 — (in progress)
 
 _Plus behind-the-scenes performance and reliability work._
 

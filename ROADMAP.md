@@ -23,8 +23,7 @@
 
 ### [x] v0.18.0 — 100% · 6 items · shipped 2026-10-21 ([history](CHANGELOG.internal.md))
 
-### [ ] v0.19.0 — 86%
-- [ ] **#28 Council review: plan review and merge gate by multiple agent CLIs** `feature` — 0% ([plan](.roadmap/plans/028-council-review-plan-review-and-merge-gate-by-multiple-agent-clis.md))
+### [ ] v0.19.0 — 94%
 - [x] **#29 Adversarial review skill: multi-CLI review with triage from Claude Code** `feature` — 100% ([plan](.roadmap/plans/029-adversarial-review-skill-multi-cli-review-with-triage-from-claude-code.md))
 - [x] **#30 Honest in-flight tracking: claim branch/stage/verdict per item, branch progress and stage filters in status and dashboard** `feature` — 100% ([plan](.roadmap/plans/030-honest-in-flight-tracking-claim-branch-stage-verdict-per-item-branch-progress-and-stage-filters-in-status-and-dashboard.md))
 - [x] **#31 Dashboard: trunk plus branches always the default view, URL in every refresh log line, and full pages for each plan and idea** `feature` — 100% ([plan](.roadmap/plans/031-dashboard-trunk-plus-branches-always-the-default-view-url-in-every-refresh-log-line-and-full-pages-for-each-plan-and-idea.md))
@@ -33,7 +32,6 @@
 - [x] **#54 Chunked whole-repo review with model.md baseline, openusage budgeting, and resumable coverage** `feature` — 100% ([plan](.roadmap/plans/054-chunked-whole-repo-review-with-model-md-baseline-openusage-budgeting-and-resumable-coverage.md))
 - [x] **#55 Dashboard: header too tall, panels not collapsible, trunk health shows every past run as a red chip** `bug` — 100% ([plan](.roadmap/plans/055-dashboard-header-too-tall-panels-not-collapsible-trunk-health-shows-every-past-run-as-a-red-chip.md))
 - [x] **#56 Fleet fold review: eval gate, keep-or-fold policy, merge spec pass, drop Explore** `refactor` — 100% ([plan](.roadmap/plans/056-fleet-fold-review-eval-gate-keep-or-fold-policy-merge-spec-pass-drop-explore.md))
-- [ ] **#58 OpenCode install target: roadmap and adversarial-review in ~/.config/opencode** `feature` — 0% ([plan](.roadmap/plans/058-opencode-install-target-roadmap-and-adversarial-review-in-config-opencode.md))
 - [x] **#59 Single adversarial review: /single-adversarial-review runs one reviewer on the host's own model** `feature` — 100% ([plan](.roadmap/plans/059-single-adversarial-review-single-adversarial-review-runs-one-reviewer-on-the-host-s-own-model.md))
 - [x] **#60 adversarial-review: diff target caps context before redaction, so a secret cut at the cap can leak a prefix** `bug` — 100% ([plan](.roadmap/plans/060-adversarial-review-diff-target-caps-context-before-redaction-so-a-secret-cut-at-the-cap-can-leak-a-prefix.md))
 - [x] **#61 test_agy_cli_plugin_validate expects [ok] but agy 1.4.6 prints Validation passed** `bug` — 100% ([plan](.roadmap/plans/061-test-agy-cli-plugin-validate-expects-ok-but-agy-1-4-6-prints-validation-passed.md))
@@ -46,8 +44,10 @@
 - [ ] **#68 Opt-in multi-item reservation with lease tokens before worktree dispatch** `feature` — 0% ([plan](.roadmap/plans/068-opt-in-multi-item-reservation-with-lease-tokens-before-worktree-dispatch.md))
 - [x] **#69 Plan slugs are uncapped, so stacked follow-up titles can exceed the 255-byte filename limit** `bug` — 100% ([plan](.roadmap/plans/069-plan-slugs-are-uncapped-so-stacked-follow-up-titles-can-exceed-the-255-byte-filename-limit.md))
 
-### [x] v0.20.0 — 100%
+### [ ] v0.20.0 — 57%
 - [x] **#27 Parallel-safe roadmap builds: per-item worktrees, fresh-session orchestration, pending-decision handoff and per-item token spend** `feature` — 100% ([plan](.roadmap/plans/027-parallel-safe-roadmap-builds-per-item-worktrees-fresh-session-orchestration-pending-decision-handoff-and-per-item-token-spend.md))
+- [ ] **#28 Council review: plan review and merge gate by multiple agent CLIs** `feature` — 0% ([plan](.roadmap/plans/028-council-review-plan-review-and-merge-gate-by-multiple-agent-clis.md))
+- [ ] **#58 OpenCode install target: roadmap and adversarial-review in ~/.config/opencode** `feature` — 0% ([plan](.roadmap/plans/058-opencode-install-target-roadmap-and-adversarial-review-in-config-opencode.md))
 
 ### [x] v0.21.0 — 100%
 - [x] **#32 Batch claims, a landed stage, and bulk check-off from claims** `feature` — 100% ([plan](.roadmap/plans/032-batch-claims-a-landed-stage-and-bulk-check-off-from-claims.md))

@@ -2,7 +2,7 @@
 id: 28
 title: Council review: plan review and merge gate by multiple agent CLIs
 type: feature
-version: 0.19.0
+version: 0.20.0
 status: planned
 created: 2026-10-23
 ---

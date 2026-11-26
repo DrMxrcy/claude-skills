@@ -29,20 +29,20 @@ _Full work log — every item, including internal/dev work. The curated public c
 - The roadmap stops warning about file length once shipped versions fold away on their own.
 - A calmer dashboard: each fact appears once, pages lead with what matters now, and color only marks real problems.
 
-## v0.20.0 — 2026-10-23
+## v0.20.0 — (in progress)
 
 ### ✨ New
 - Respawn budget set to 4 respawns per step (5 attempts total). After that the step is BLOCKED and written to the handoff note.
+- (pending) Adds a council of installed agent CLIs that reviews each plan before build and each diff before merge.
+- (pending) OpenCode install target: roadmap and adversarial-review in ~/.config/opencode
 
 ## v0.19.0 — (in progress)
 
 ### ✨ New
-- (pending) Adds a council of installed agent CLIs that reviews each plan before build and each diff before merge.
 - Adversarial review skill: multi-CLI review with triage from Claude Code
 - Built-but-unmerged work shows its real state instead of 0%.
 - The live roadmap page opens on everything, and every plan and idea gets its own page.
 - Chunked whole-repo review with model.md baseline, openusage budgeting, and resumable coverage
-- (pending) OpenCode install target: roadmap and adversarial-review in ~/.config/opencode
 - Separate from the multi-CLI council. Run inside OpenCode it uses OpenCode's current model; inside Claude Code, Claude's.
 - Upstream statewide roadmap changes: changelog repo rules, summary+bullets style, T3 Orchestrator V2 routing
 - Upstream statewide adversarial-review runner changes: --parallel, measured usage, repo doc deny, limit classify

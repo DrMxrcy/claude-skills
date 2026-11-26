@@ -246,7 +246,7 @@
       "slug": "council-review-plan-review-and-merge-gate-by-multiple-agent-clis",
       "title": "Council review: plan review and merge gate by multiple agent CLIs",
       "type": "feature",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "file": "plans/028-council-review-plan-review-and-merge-gate-by-multiple-agent-clis.md",
       "note": "Adds a council of installed agent CLIs that reviews each plan before build and each diff before merge.",
       "audience": "internal"
@@ -586,7 +586,7 @@
       "slug": "opencode-install-target-roadmap-and-adversarial-review-in-config-opencode",
       "title": "OpenCode install target: roadmap and adversarial-review in ~/.config/opencode",
       "type": "feature",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "file": "plans/058-opencode-install-target-roadmap-and-adversarial-review-in-config-opencode.md"
     },
     {
@@ -702,7 +702,6 @@
     "0.16.0": "2026-08-20",
     "0.17.0": "2026-08-21",
     "0.18.0": "2026-10-21",
-    "0.20.0": "2026-10-23",
     "0.21.0": "2026-10-25"
   },
   "releaseNotes": {
