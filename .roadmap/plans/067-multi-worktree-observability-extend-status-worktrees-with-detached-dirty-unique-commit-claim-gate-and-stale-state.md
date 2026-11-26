@@ -3,7 +3,7 @@ id: 67
 title: Multi-worktree observability: extend status --worktrees with detached/dirty/unique-commit, claim, gate and stale state
 type: feature
 version: 0.19.0
-status: planned
+status: done
 created: 2026-11-26
 ---
 
@@ -28,5 +28,11 @@ created: 2026-11-26
 - **Fails if:** any path deletes, prunes or modifies a worktree; existing `status` output without `--worktrees` changes.
 
 ## 🚶 Step-by-Step Checklist
-- [ ] Step 1: Rows carry detached/head/unique/claim/gate/stale facts; SAFE rule tightened -> target: unit tests for each row kind
-- [ ] Step 2: Text table and JSON render the new facts -> target: 14-worktree integration test green, full suite green
+- [x] Step 1: Rows carry detached/head/unique/claim/gate/stale facts; SAFE rule tightened -> target: unit tests for each row kind
+  > evidence: executor (opus) commits 3edbbce, 460107d (ruling: idle informational), f09f0aa (current checkout never safe) merged. Rows: detached/head/unique/claimOwner/claimStage/gate/stale; 14-worktree integration test, status --worktrees 0.41 s. Quality verifier (sonnet): PARTIAL -> current-checkout finding fixed red-first (2 failed -> green); others low (unique cache, run-log reparse) accepted. Spec scout pass launched, not back at check time (parent read acceptance against verifier table). Parent after merge: pytest worktrees+digest_cursor+hook_perf 28 passed; executor tests/test_roadmap.py + worktrees 362 passed (2026-11-26)
+- [x] Step 2: Text table and JSON render the new facts -> target: 14-worktree integration test green, full suite green
+  > evidence: executor (opus) commits 3edbbce, 460107d (ruling: idle informational), f09f0aa (current checkout never safe) merged. Rows: detached/head/unique/claimOwner/claimStage/gate/stale; 14-worktree integration test, status --worktrees 0.41 s. Quality verifier (sonnet): PARTIAL -> current-checkout finding fixed red-first (2 failed -> green); others low (unique cache, run-log reparse) accepted. Spec scout pass launched, not back at check time (parent read acceptance against verifier table). Parent after merge: pytest worktrees+digest_cursor+hook_perf 28 passed; executor tests/test_roadmap.py + worktrees 362 passed (2026-11-26)
+
+## ⚖️ Rulings
+
+- **Ruling (2026-11-26, owner):** Idle (no commit past staleDays) is informational only; only a missing path or prunable entry makes a worktree stale-unsafe. Detached shows in the BRANCH cell and SAFE reason, no separate column. The checkout the command runs from is never safe.
