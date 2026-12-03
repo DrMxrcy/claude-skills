@@ -17,7 +17,7 @@ in clean context, so "done" means *checked*, not *claimed*.
   | `executor` | opus | Implementation needing judgment |
   | `verifier` | sonnet | Fresh-context adversarial verification (never fixes) |
   | `security-executor` | opus | All security-sensitive work |
-  | `mech-executor` | haiku | Fully-specified mechanical work (sonnet override if it stalls) |
+  | `mech-executor` | sonnet | Fully-specified mechanical work (escalate to `executor` if it stalls) |
   | `scout` | haiku | Cheap read-only evidence, large-log summaries, test runs |
 
 - **A two-part spawn brief** (`references/brief-common.md` stable prefix + `references/brief-task.md` placeholders) so cached prompt prefixes stay identical across tasks

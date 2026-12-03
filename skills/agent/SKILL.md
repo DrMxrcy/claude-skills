@@ -27,7 +27,7 @@ version changes.
 | `executor` | opus | high | Implementation needing judgment — features, bug fixes, design-sensitive refactors |
 | `verifier` | sonnet | high | Fresh-context **adversarial** verification (spec + quality in one pass, for high-risk steps) — CONFIRMED / REFUTED / PARTIAL, never fixes |
 | `security-executor` | opus | high | ALL security-sensitive work — auth, secrets, headers, crypto, CVE triage |
-| `mech-executor` | haiku | medium | Fully-specified mechanical work — pattern refactors, tests, docs, bulk edits (escalate to `sonnet` override if it stalls) |
+| `mech-executor` | sonnet | medium | Fully-specified mechanical work — pattern refactors, tests, docs, bulk edits (escalate to `executor` if it stalls) |
 | `scout` | haiku | low | Cheap read-only evidence — where/how is X, usages, config values, log summaries, test runs |
 
 **Why this split:** Opus writes code; a *different* model (Sonnet) reviews it so the review does not share the author's blind spots, with Opus (or a cross-provider reviewer where installed) as the second pass on high-risk steps. Review runs at **high** effort: for review work, effort

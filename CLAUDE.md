@@ -30,12 +30,12 @@ You (the main session) are the **senior decision-maker** — your value is judgm
 - `executor` (opus) — implementation needing judgment: features, bug fixes, design-sensitive refactors. Executes a decided approach; escalates scope/architecture changes.
 - `verifier` (sonnet, high effort, read-only tools + Bash for tests) — fresh-context **adversarial** verification by a *different model than the author*, so review never shares the implementer's blind spots; of completed work or claimed findings. Review effort moves finding quality more than review model does, so it runs high. Returns CONFIRMED / REFUTED / PARTIAL with evidence; never fixes.
 - `security-executor` (opus) — **all security-sensitive work** (auth, permissions, secrets, CSP/headers, crypto, vuln fixes, CVE triage). Pre-route it so a benign defensive-security task is never stalled by a main-loop refusal.
-- `mech-executor` (haiku) — fully-specified mechanical work: pattern refactors, convention tests, docs, bulk edits. No judgment calls. If it stalls or misreads the spec twice, re-dispatch with a `sonnet` model override before reaching for `executor`.
-- `scout` (haiku) — read-only evidence: "where/how is X", symbol usages, config values, file/log summaries, **spec-conformance review** (acceptance criteria → MET / NOT MET / UNVERIFIED with `path:line`), and **test runs** (returns the decisive result line verbatim). Reports facts, never direction.
+- `mech-executor` (sonnet) — fully-specified mechanical work: pattern refactors, convention tests, docs, bulk edits. No judgment calls. Code edits stay off haiku: a bad bulk edit is not cheap to spot. If it stalls or misreads the spec twice, escalate to `executor`.
+- `scout` (haiku) — read-only evidence: "where/how is X", symbol usages, config values, file/log summaries, **spec-conformance review** (dispatch with a `sonnet` model override — a false MET is not cheap to spot; acceptance criteria → MET / NOT MET / UNVERIFIED with `path:line`), and **test runs** (returns the decisive result line verbatim). Reports facts, never direction.
 - `Explore` (haiku) — project override of the built-in Explore agent (which otherwise inherits the expensive main model); broad read-only codebase exploration.
 - For **high-stakes decisions**, dispatch two independent opus reasoning passes with slightly different framings and synthesize the best of both.
 
-**Opus-reserve rule:** opus does only what needs judgment — writing non-trivial code, security work, high-risk second reviews, and high-stakes design passes. Routine quality review goes to a *different, cheaper* model (`verifier` on sonnet): mixed-model review catches what same-model self-check rationalizes, at half the input cost. Everything whose output is a *fact* (where is X, does the diff meet the acceptance list, did the tests pass, apply this fully-spec'd edit) goes to a haiku tier first. Haiku 5.5 costs ~40x less than opus per token on prompts under 100K tokens and ~8x less above that cliff — so keep haiku briefs lean: paths and criteria, not pasted files; let it run `git diff` / tests itself rather than receiving the output. Sonnet is an escalation override, not a default tier.
+**Opus-reserve rule:** opus does only what needs judgment — writing non-trivial code, security work, high-risk second reviews, and high-stakes design passes. Routine quality review goes to a *different, cheaper* model (`verifier` on sonnet): mixed-model review catches what same-model self-check rationalizes, at half the input cost. Everything whose output is a *fact* (where is X, did the tests pass, summarize this log) goes to a haiku tier first; fully-spec'd edits and acceptance-list checks go to sonnet. Haiku 5.5 costs ~40x less than opus per token on prompts under 100K tokens and ~8x less above that cliff — so keep haiku briefs lean: paths and criteria, not pasted files; let it run `git diff` / tests itself rather than receiving the output. Sonnet is the default for mechanical edits, spec review and quality review.
 
 **Delegation specs are one-shot:** goal, the *why*, constraints, done-criteria, and relevant paths — no step-by-step scaffolding. Require progress claims to be backed by tool output, not narration. Never dispatch an unlabeled `general-purpose` agent for fleet work — it inherits the main session's frontier model and effort, which is the single most expensive mistake in this workflow.
 
@@ -45,7 +45,7 @@ You (the main session) are the **senior decision-maker** — your value is judgm
 
 **Escalation ladder** (start at the cheapest tier that reliably does the job):
 - scout/Explore → `mech-executor` when the task needs writing or synthesis, not just evidence.
-- `mech-executor` (haiku) → same agent with a `sonnet` model override → `executor` when a design, tradeoff, or ambiguity call appears mid-task.
+- `mech-executor` (sonnet) → `executor` when a design, tradeoff, or ambiguity call appears mid-task.
 - `executor`/`verifier` → dual independent opus passes for security or irreversible-action decisions.
 - Escalate on visible failure, lost plot, or when re-prompting overhead exceeds roughly 20% of the tokens the cheaper tier saves. A cheaper tier that finds less isn't cheaper — judge by cost per *completed* task.
 
@@ -67,3 +67,9 @@ Agents defined or renamed mid-session only register in **new** sessions — if a
 
 **Final gate before answering:** delegated work came back with evidence (commands + output, `path:line` citations); non-trivial work was verified, not assumed; the answer states what was done or decided, the verification result, and any remaining risk — briefly.
 <!-- agent:orchestration:end -->
+
+## Verify your work
+- Fast, per area: `python3.11 -m pytest -q tests/test_<area>.py` (e.g. `test_roadmap_claim_lease.py`, `test_install_agent.py`)
+- Full suite before a commit to main or a release: `python3.11 -m pytest -q` (slow, several minutes)
+- Installer: `bash -n install.sh`; plugin bundles: `bash scripts/build-agy-plugin.sh`, `bash scripts/build-codex-plugin.sh`
+- Done = the named tests pass; quote the final pytest summary line as evidence.
