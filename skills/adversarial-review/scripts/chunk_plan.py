@@ -235,9 +235,10 @@ def has_codegraph(repo):
 
 
 def codegraph_argv(binary, repo, files, max_files=CODEGRAPH_MAX_FILES):
-    """`codegraph explore -p <repo> --max-files N <files...>`. Only explore, never init."""
+    """`codegraph explore -p <repo> --max-files N -- <files...>`. Only explore, never init.
+    `--` ends option parsing, so a file named like `-h` or `--path=x` stays a query."""
     query = list(files[:CODEGRAPH_MAX_QUERY_FILES]) or ["."]
-    return [binary, "explore", "-p", str(repo), "--max-files", str(max_files), *query]
+    return [binary, "explore", "-p", str(repo), "--max-files", str(max_files), "--", *query]
 
 
 _PATH_TOKEN_RE = re.compile(r"[\w.@+-]+(?:/[\w.@+-]+)+|[\w@+-]*\.[\w.-]+")

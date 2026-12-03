@@ -122,6 +122,21 @@ def member_env(member, environ=None):
 # (1) Sanitized snapshot: members never run in the live tree.
 DEFAULT_DENY = (".env*", "*.pem", "*.key", "id_*", ".npmrc", ".netrc", ".git",
                 "node_modules", "*.p12", "*.pfx", ".pypirc", ".ssh", ".aws")
+# Project config a member CLI loads from its working directory (the snapshot): MCP
+# servers, hooks, plugins, skills, settings with command helpers. A reviewed branch could
+# otherwise make a reviewing CLI start its own code. Always kept out of every snapshot
+# (no flag removes them); diff text that touches them is still shown, since it is inert
+# prompt text. Instruction files (CLAUDE.md, AGENTS.md, GEMINI.md) stay: they are text a
+# member reads, covered by the injection scan, not code a CLI runs.
+MEMBER_CONFIG_DENY = (".claude", ".mcp.json", ".cursor", ".codex", ".gemini", ".agents",
+                      ".opencode", "opencode.json", "opencode.jsonc")
+
+
+def with_member_config_deny(deny):
+    """`deny` plus MEMBER_CONFIG_DENY (order kept, no duplicates)."""
+    deny = tuple(deny)
+    return deny + tuple(p for p in MEMBER_CONFIG_DENY if p not in deny)
+
 MAX_SNAPSHOT_FILE = 5_000_000
 MEASURED_CALLS = 5             # chunk calls before measured usage replaces --chunk-cost
 # Whole-repo runs review code, not planning records: plan files, changelogs, operator docs and
@@ -191,6 +206,10 @@ class Member:
             return [b, "exec", "--skip-git-repo-check", "-s", "read-only",
                     "--color", "never", *pins, "-o", str(outfile), "-"]
         if self.name == "cursor-agent":
+            # --trust is required: without it `-p` exits 1 with "Workspace Trust Required"
+            # in a fresh directory (the snapshot always is one). It only skips that prompt;
+            # MCP servers still need --approve-mcps (never passed), and .cursor/ and
+            # .mcp.json never reach the snapshot (MEMBER_CONFIG_DENY).
             return [b, "-p", "--output-format", "text", "--mode", "ask", "--trust", *pins,
                     prompt]
         if self.name == "agy":
@@ -218,7 +237,11 @@ MEMBERS = [
     Member("opencode", "opencode",
            "`--agent plan` + config denying all but read/glob/grep: shell and write refused",
            models=(OPENCODE_PRIMARY_MODEL, OPENCODE_FALLBACK_MODEL),
-           env={"OPENCODE_CONFIG_CONTENT": OPENCODE_READONLY_CONFIG}),
+           env={"OPENCODE_CONFIG_CONTENT": OPENCODE_READONLY_CONFIG,
+                # With --standalone this drops project opencode.json(c) and .opencode/
+                # (verified with `opencode debug config --standalone`, opencode 2.4.3);
+                # OPENCODE_CONFIG_CONTENT still applies.
+                "OPENCODE_DISABLE_PROJECT_CONFIG": "1"}),
 ]
 
 # Installed CLIs that are deliberately never run (no verified read-only prompt mode).
@@ -946,7 +969,8 @@ def snapshot_files(repo, target, out_rel=None):
 def build_snapshot(repo, target, deny=DEFAULT_DENY, out_rel=None, only=None):
     """Sanitized copy: deny list, no symlinks or hard links, size cap, and every copied
     text file secret-redacted (snapshot.redacted). `only`: exact file list (a chunk)
-    instead of the target's file set."""
+    instead of the target's file set. MEMBER_CONFIG_DENY is always added to `deny`."""
+    deny = with_member_config_deny(deny)
     root = Path(tempfile.mkdtemp(prefix="advrev-snap-"))
     copied, excluded, skipped, redacted = [], [], [], []
     files = sorted(set(only)) if only is not None else snapshot_files(repo, target, out_rel)
@@ -1969,7 +1993,8 @@ def plan_repo_chunks(repo, out_rel, deny, budget, base=None):
     """(chunks in risk order, [(rel, reason)] not chunked) for a `repo` target."""
     repo_target = Target("whole repo", "repo", "", "repo", [])
     sizes, unchunked = chunk_plan.plannable_files(
-        repo, snapshot_files(repo, repo_target, out_rel), is_denied, deny, MAX_SNAPSHOT_FILE)
+        repo, snapshot_files(repo, repo_target, out_rel), is_denied,
+        with_member_config_deny(deny), MAX_SNAPSHOT_FILE)
     chunks = chunk_plan.plan_chunks(sizes, budget, changed_files(repo, base))
     if not chunks:
         raise ValueError("no reviewable text files in the repo")
@@ -2493,7 +2518,7 @@ def main(argv=None):
                     help="skip the openusage usage pre-flight")
     ap.add_argument("--deny", action="append", default=[],
                     help="extra glob(s) kept out of the member snapshot (repeatable); "
-                         f"always denied: {' '.join(DEFAULT_DENY)}")
+                         f"always denied: {' '.join(DEFAULT_DENY + MEMBER_CONFIG_DENY)}")
     ap.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
     ap.add_argument("--repo", default=None, help="repo root (default: git toplevel of CWD)")
     ap.add_argument("--out-dir", default=None)

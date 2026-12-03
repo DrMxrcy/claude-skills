@@ -145,7 +145,7 @@ budget (`--timeout`), covering its 15 s `--version` probe and any fallback.
 | `cursor-agent` | `cursor-agent -p --output-format text --mode ask --trust "<prompt>"` | `--mode ask` refused a write. `--mode plan` is **not** used, because under `-p` it wrote a file |
 | `agy` | `agy --mode plan -p "<prompt>"` (`-p` must come last) | `--mode plan` refused a write |
 | `claude` | `claude -p --tools Read,Grep,Glob --disallowedTools Edit,Write,NotebookEdit,Bash --permission-mode plan --permission-prompts none --strict-mcp-config --settings '{"disableAllHooks":true}'` (prompt on stdin) | no write or shell tool exists |
-| `opencode` | `opencode run --standalone -m <model> --agent plan "<prompt>"` with `OPENCODE_CONFIG_CONTENT` = deny `*`, allow read/glob/grep | the plan agent alone still ran shell, so the config denies everything else |
+| `opencode` | `opencode run --standalone -m <model> --agent plan "<prompt>"` with `OPENCODE_CONFIG_CONTENT` = deny `*`, allow read/glob/grep, and `OPENCODE_DISABLE_PROJECT_CONFIG=1` (no project `opencode.json` or `.opencode/`) | the plan agent alone still ran shell, so the config denies everything else |
 
 **opencode models** (`OPENCODE_PRIMARY_MODEL` / `OPENCODE_FALLBACK_MODEL` in the script):
 
@@ -202,6 +202,12 @@ A skip or failure never aborts the other members.
   - Excluded by name: `.env*`, `*.pem`, `*.key`, `id_*`, `.npmrc`, `.netrc`, `.git/`,
     `node_modules/`, `*.p12`, `*.pfx`, `.pypirc`, `.ssh`, `.aws`, plus any `--deny`
     pattern. Symlinks and files over 5 MB are skipped too.
+  - Member CLI project config is always excluded, whatever the flags: `.claude/`,
+    `.mcp.json`, `.cursor/`, `.codex/`, `.gemini/`, `.agents/`, `.opencode/`,
+    `opencode.json`, `opencode.jsonc`. These can start MCP servers, hooks or plugins
+    in a reviewing CLI, so a reviewed branch must not supply them. Diff text touching
+    them is still shown. `CLAUDE.md`, `AGENTS.md` and `GEMINI.md` stay: they are
+    instructions, not executed config, and the injection scan reads them.
   - `summary.md` lists what was excluded, and any file a member wrote inside the
     snapshot. The snapshot is deleted after the run.
 - **Environment allowlist:** a member gets only these variables:
