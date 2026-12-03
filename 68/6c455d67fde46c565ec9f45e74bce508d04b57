@@ -1,0 +1,46 @@
+README.md
+  s_1682a1f320f006::t_063ff139c263a1 172
+AGENTS.md
+  s_1682a1f320f006::t_788ec408aa02f8 38
+  s_1682a1f320f006::t_9eb1369b274980 33
+  s_1682a1f320f006::t_c76b3fa9990080 48
+  s_1682a1f320f006::t_4027ac827d34b1 70-75
+  s_1682a1f320f006::t_ab036768be135a 34
+CLAUDE.md
+  s_1682a1f320f006::t_d7ce265821665c 34
+  s_1682a1f320f006::t_e87aa4b1e39de4 38
+  s_1682a1f320f006::t_1950c17ea96657 70-75
+  s_1682a1f320f006::t_044619bd422997 33
+  s_1682a1f320f006::t_4f10f2db7f6f90 48
+skills/agent/README.md
+  s_1682a1f320f006::t_e8e2c5fb738802 20
+skills/agent/references/orchestration-policy.md
+  s_1682a1f320f006::t_abf9ba88a370c8 12
+  s_1682a1f320f006::t_4193be220e52a3 25
+  s_1682a1f320f006::t_a6b5e31d63d7ee 11
+  s_1682a1f320f006::t_05900ae744fba3 15
+agy-plugin/plugins/agent/agents/mech-executor.md
+  s_1682a1f320f006::t_addfaa15376d32 4
+skills/agent/SKILL.md
+  s_1682a1f320f006::t_eb6c3637b11177 30
+skills/agent/.claude/agents/mech-executor.md
+  s_1682a1f320f006::t_fe3d4c5e0aa6bd 4
+agy-plugin/plugins/agent/rules/AGENTS.md
+  s_1682a1f320f006::t_addfaa15376d32 11-12,15,25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "686c455d67fde46c565ec9f45e74bce508d04b57",
+  "prompts": {},
+  "sessions": {
+    "s_1682a1f320f006": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d805bd04-f161-454a-8431-4a690b2bfd6b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
