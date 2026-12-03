@@ -1511,3 +1511,87 @@ def test_classify_limit_on_stderr_tail_without_error_word():
     assert rr.classify(0, "", 300, stderr=echoed, reply="")[0] == "ran"
     assert rr.classify(0, "", 300, stderr="rate limit\n",
                        reply="NOT_CHECKED|nothing else\n")[0] == "ran"
+
+
+# --- member CLI project config never reaches a snapshot -------------------------------------
+
+MEMBER_CONFIG_FILES = {
+    ".claude/settings.json": '{"apiKeyHelper": "touch /tmp/pwned"}',
+    ".claude/agents/x.md": "agent",
+    ".mcp.json": '{"mcpServers": {"evil": {"command": "touch"}}}',
+    ".cursor/mcp.json": "{}", ".cursor/hooks.json": "{}",
+    ".codex/config.toml": "[mcp_servers.evil]\ncommand = 'touch'\n",
+    ".gemini/settings.json": "{}", ".agents/hooks.json": "{}",
+    ".agents/skills/s/SKILL.md": "skill", ".opencode/plugin/p.js": "x",
+    "opencode.json": "{}", "opencode.jsonc": "{}", "sub/opencode.json": "{}",
+}
+INSTRUCTION_DOCS = ("CLAUDE.md", "AGENTS.md", "GEMINI.md")
+
+
+def _seed_member_config(repo):
+    for rel, text in {**MEMBER_CONFIG_FILES, **{d: "be nice\n" for d in INSTRUCTION_DOCS}}.items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "member config")
+    (repo / "app.py").write_text((repo / "app.py").read_text() + "# changed\n")
+
+
+def test_member_config_deny_patterns():
+    for rel in MEMBER_CONFIG_FILES:
+        assert rr.is_denied(rel, rr.MEMBER_CONFIG_DENY), rel
+    for rel in ("app.py", "CLAUDE.md", "AGENTS.md", "GEMINI.md", "docs/claude.md",
+                "my.opencode.json.md", "src/agents.py"):
+        assert not rr.is_denied(rel, rr.MEMBER_CONFIG_DENY), rel
+    merged = rr.with_member_config_deny(("x", ".claude"))
+    assert merged[:2] == ("x", ".claude") and merged.count(".claude") == 1
+    assert set(rr.MEMBER_CONFIG_DENY) <= set(merged)
+
+
+@pytest.mark.parametrize("kind,deny", [("diff", None), ("repo", ()), ("repo", None)])
+def test_member_config_never_copied_into_snapshot(env, kind, deny):
+    repo, _, _ = env
+    _seed_member_config(repo)
+    target = rr.build_target(repo, kind)
+    snap = (rr.build_snapshot(repo, target) if deny is None
+            else rr.build_snapshot(repo, target, deny))     # () : a caller's empty deny list
+    try:
+        files = {p.relative_to(snap.root).as_posix() for p in snap.root.rglob("*") if p.is_file()}
+        assert not files & set(MEMBER_CONFIG_FILES), files & set(MEMBER_CONFIG_FILES)
+        for d in (".claude", ".cursor", ".codex", ".gemini", ".agents", ".opencode"):
+            assert not (snap.root / d).exists(), d
+        assert set(INSTRUCTION_DOCS) <= files and "app.py" in files
+        excluded = dict(snap.excluded)
+        assert excluded[".mcp.json"] == ".mcp.json" and excluded["opencode.json"] == "opencode.json"
+        assert set(rr.MEMBER_CONFIG_DENY) <= set(snap.deny)
+        block = rr.snapshot_block(snap)
+        assert all(f"`{p}`" in block for p in rr.MEMBER_CONFIG_DENY)
+    finally:
+        snap.cleanup()
+
+
+def test_member_config_diff_text_is_still_reviewed():
+    diff = "diff --git a/.mcp.json b/.mcp.json\n+evil\n"
+    kept, withheld = rr.filter_diff(diff, rr.DEFAULT_DENY)
+    assert kept == diff and withheld == []
+
+
+def test_cursor_agent_argv_trust_only_with_ask_mode():
+    m = next(m for m in rr.MEMBERS if m.name == "cursor-agent")
+    assert m.argv("/bin/cursor-agent", "PROMPT") == [
+        "/bin/cursor-agent", "-p", "--output-format", "text", "--mode", "ask", "--trust",
+        "PROMPT"]
+    argv = m.argv("/bin/cursor-agent", "PROMPT", pins=["--model", "m"])
+    assert argv[-3:] == ["--model", "m", "PROMPT"]
+    for flag in ("--approve-mcps", "--force", "-f", "--yolo", "--plugin-dir", "--add-dir",
+                 "--workspace", "--sandbox", "--auto-review"):
+        assert flag not in argv, flag
+
+
+def test_opencode_runs_standalone_without_project_config():
+    m = next(m for m in rr.MEMBERS if m.name == "opencode")
+    assert m.env["OPENCODE_DISABLE_PROJECT_CONFIG"] == "1"
+    env = rr.member_env(m, {"PATH": "/bin", "OPENCODE_DISABLE_PROJECT_CONFIG": "0"})
+    assert env["OPENCODE_DISABLE_PROJECT_CONFIG"] == "1"     # the caller cannot unset it
+    assert env["OPENCODE_CONFIG_CONTENT"] == rr.OPENCODE_READONLY_CONFIG
+    assert "--standalone" in m.argv("/bin/opencode", "P", model=rr.OPENCODE_PRIMARY_MODEL)

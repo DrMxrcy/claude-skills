@@ -203,8 +203,9 @@ A skip or failure never aborts the other members.
     `node_modules/`, `*.p12`, `*.pfx`, `.pypirc`, `.ssh`, `.aws`, plus any `--deny`
     pattern. Symlinks and files over 5 MB are skipped too.
   - Member CLI project config is always excluded, whatever the flags: `.claude/`,
-    `.mcp.json`, `.cursor/`, `.codex/`, `.gemini/`, `.agents/`, `.opencode/`,
-    `opencode.json`, `opencode.jsonc`. These can start MCP servers, hooks or plugins
+    `.claude.json`, `.claude-plugin/`, `.mcp.json`, `.cursor/`, `.codex/`, `.gemini/`,
+    `.agents/`, `.grok/`, `.opencode/`, `opencode.json`, `opencode.jsonc`, `.vscode/`,
+    `.windsurf/`, `.kiro/`. These can start MCP servers, hooks or plugins
     in a reviewing CLI, so a reviewed branch must not supply them. Diff text touching
     them is still shown. `CLAUDE.md`, `AGENTS.md` and `GEMINI.md` stay: they are
     instructions, not executed config, and the injection scan reads them.

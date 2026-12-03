@@ -614,6 +614,7 @@ def test_repo_run_leaves_out_planning_records_unless_include_docs(env):
     extra = {"docs/notes.md": "DOCS-MARKER\n", "CHANGELOG.md": "CHANGELOG-MARKER\n",
              "ROADMAP.md": "ROADMAP-MARKER\n", ".roadmap/plans/001-x.md": "PLAN-MARKER\n",
              ".claude/agents/a.md": "AGENT-MARKER\n", ".security-audit/r.md": "AUDIT-MARKER\n"}
+    member_config = ".claude/agents/a.md"     # MEMBER_CONFIG_DENY: out even with --include-docs
     for rel, text in extra.items():
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_text(text)
@@ -636,11 +637,12 @@ def test_repo_run_leaves_out_planning_records_unless_include_docs(env):
     res = run("repo", "--members", "agy", "--no-preflight", "--include-docs")
     assert res.returncode == 0, res.stderr
     _, run_dir = _summary(repo)
-    files = {f for c in json.loads((run_dir / "coverage.json").read_text())["chunks"]
-             for f in c["files"]}
-    assert set(extra) <= files
+    cov = json.loads((run_dir / "coverage.json").read_text())
+    files = {f for c in cov["chunks"] for f in c["files"]}
+    assert set(extra) - {member_config} <= files and member_config not in files
     text = prompts()
-    assert all(m in text for m in markers)
+    assert all(m in text for m in markers if m != "AGENT-MARKER")
+    assert "AGENT-MARKER" not in text
 
 
 # --- step 5: optional CodeGraph context -------------------------------------------------
@@ -713,6 +715,16 @@ def test_codegraph_failure_or_denied_path_falls_back_to_raw(env):
     assert text is None and "deny-listed" in note and "config/prod.pem" in note
     assert all("init" not in argv for argv in _cg_calls(bin_dir))
     assert cp.codegraph_argv("cg", repo, ["a.py"])[1] == "explore"
+
+
+def test_codegraph_argv_ends_options_before_file_names(env):
+    repo, _, _ = env
+    head = ["cg", "explore", "-p", str(repo), "--max-files", str(cp.CODEGRAPH_MAX_FILES), "--"]
+    assert cp.codegraph_argv("cg", repo, ["-h", "--path=/etc", "a.py"]) == \
+        head + ["-h", "--path=/etc", "a.py"]
+    assert cp.codegraph_argv("cg", repo, []) == head + ["."]
+    argv = cp.codegraph_argv("cg", repo, ["-x"])
+    assert argv.index("--") < argv.index("-x")
 
 
 # --- step 6: privacy redaction ------------------------------------------------------------

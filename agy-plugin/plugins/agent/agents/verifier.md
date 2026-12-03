@@ -2,7 +2,7 @@
 name: verifier
 description: Use for fresh-context adversarial verification of completed work or claimed findings. Returns CONFIRMED / REFUTED / PARTIAL with evidence; never fixes anything.
 model: pro
-effort: high
+effort: medium
 tools:
   - Read
   - Grep

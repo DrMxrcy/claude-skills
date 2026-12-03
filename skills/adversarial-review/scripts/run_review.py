@@ -128,8 +128,9 @@ DEFAULT_DENY = (".env*", "*.pem", "*.key", "id_*", ".npmrc", ".netrc", ".git",
 # (no flag removes them); diff text that touches them is still shown, since it is inert
 # prompt text. Instruction files (CLAUDE.md, AGENTS.md, GEMINI.md) stay: they are text a
 # member reads, covered by the injection scan, not code a CLI runs.
-MEMBER_CONFIG_DENY = (".claude", ".mcp.json", ".cursor", ".codex", ".gemini", ".agents",
-                      ".opencode", "opencode.json", "opencode.jsonc")
+MEMBER_CONFIG_DENY = (".claude", ".claude.json", ".claude-plugin", ".mcp.json", ".cursor", ".codex",
+                      ".gemini", ".agents", ".grok", ".opencode", "opencode.json", "opencode.jsonc",
+                      ".vscode", ".windsurf", ".kiro")
 
 
 def with_member_config_deny(deny):

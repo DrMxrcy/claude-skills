@@ -27,7 +27,7 @@ For a whole version with the same quality gates, use `/roadmap-build <ver> --aut
    | Research | `scout` (haiku), only if the plan doesn't name the files | Map files; read-only |
    | Implement | `executor` (opus) | TDD for this step only |
    | Spec review | `scout` (haiku) | Acceptance list → MET / NOT MET |
-   | Quality review | `verifier` (sonnet, high effort) | Maintainability/tests → fix until ✅ |
+   | Quality review | `verifier` (sonnet, medium effort; high for high-risk steps) | Maintainability/tests → fix until ✅ |
    | Verify + check | **Parent only** | Real tests → `check --plan <id> --step <n> --evidence "<command>: <real result>"` → commit code+roadmap |
 
    Prefer superpowers `subagent-driven-development` when installed. **Parent only** runs
