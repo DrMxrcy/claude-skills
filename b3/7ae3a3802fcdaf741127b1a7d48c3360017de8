@@ -1,0 +1,66 @@
+.roadmap/plans/070-align-rule-blocks-with-the-main-loop-build-default-and-drop-dated-prompt-text-prompt-audit-2026-12-09.md
+  s_0d97912a7785cd::t_4c1c7087cff6f3 14-15,18-19,22-24,27
+  s_0d97912a7785cd::t_596de56789028a 1-13,16-17,20-21,25-26
+  s_0d97912a7785cd::t_809bcc6719ffcc 28
+skills/agent/.claude/agents/executor.md
+  s_0d97912a7785cd::t_1811c3b709379e 20
+agy-plugin/plugins/roadmap/commands/roadmap-build.md
+  s_0d97912a7785cd::t_20251f08557f54 48-51,58
+commands/roadmap-next.md
+  s_0d97912a7785cd::t_fdc199453cbdb8 30
+  s_0d97912a7785cd::t_80a60faf4ec491 27
+  s_0d97912a7785cd::t_e2a476b318a80d 29
+  s_0d97912a7785cd::t_0a121a705af3b7 28
+  s_0d97912a7785cd::t_83640517be564d 23
+commands/roadmap-build.md
+  s_0d97912a7785cd::t_12d9c2bb6f5e32 49
+  s_0d97912a7785cd::t_4d62d72902d34a 48
+  s_0d97912a7785cd::t_6b9e6c454bfde7 51
+  s_0d97912a7785cd::t_eaf3ff6b71146c 50
+  s_0d97912a7785cd::t_81ed3b36f9a179 58
+.roadmap/config.json
+  s_0d97912a7785cd::t_596de56789028a 4,690-697
+  s_0d97912a7785cd::t_2d0f5ce653b938 698,706
+skills/agent/references/orchestration-policy.md
+  s_0d97912a7785cd::t_282033612985f8 21
+  s_0d97912a7785cd::t_dd35407f9dded6 48
+  s_0d97912a7785cd::t_98b69bdbc428ba 19
+CHANGELOG.internal.md
+  s_0d97912a7785cd::t_596de56789028a 39-41
+agy-plugin/plugins/roadmap/rules/AGENTS.md
+  s_0d97912a7785cd::t_c9a13c84efb266 13
+skills/roadmap/scripts/rmlib/core.py
+  s_0d97912a7785cd::t_e6f696f9e27703 30
+CLAUDE.md
+  s_0d97912a7785cd::t_685e73defe3a5b 12
+  s_0d97912a7785cd::t_b8bbefc9bd975f 25,29,41,43,46,53,57,59,63-68,70-71
+skills/roadmap/example/CLAUDE.md
+  s_0d97912a7785cd::t_1a35b6db5cbd04 23
+ROADMAP.md
+  s_0d97912a7785cd::t_596de56789028a 29,33
+AGENTS.md
+  s_0d97912a7785cd::t_50d7dff081d1dc 12
+  s_0d97912a7785cd::t_54fc8ff5b3d56b 25,29,41,43,46,53,57,59,63-68,70-71
+agy-plugin/plugins/agent/agents/executor.md
+  s_0d97912a7785cd::t_20251f08557f54 20
+agy-plugin/plugins/agent/rules/AGENTS.md
+  s_0d97912a7785cd::t_20251f08557f54 19,21,48
+agy-plugin/plugins/roadmap/commands/roadmap-next.md
+  s_0d97912a7785cd::t_f1b29d04cc8a46 23,27-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b37ae3a3802fcdaf741127b1a7d48c3360017de8",
+  "prompts": {},
+  "sessions": {
+    "s_0d97912a7785cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d54df9db-f406-471f-bf30-962be7de16ec",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DrMxrcy <drmxrcy@gmail.com>"
+    }
+  }
+}
