@@ -20,14 +20,14 @@ For a whole version with the same quality gates, use `/roadmap-build <ver> --aut
    Stop.
 3. Build that **single item** with the **same quality-first multi-agent protocol as
    `/roadmap-build` / `/roadmap-build`** (full detail in the skill’s
-   `references/quality-build.md`). Use the tiered fleet, not an unlabeled subagent:
+   `references/quality-build.md`). Work in the main loop; never spawn an unlabeled subagent:
 
    | Phase | Who | What |
    |---|---|---|
-   | Research | `scout` (haiku), only if the plan doesn't name the files | Map files; read-only |
-   | Implement | `executor` (opus) | TDD for this step only |
-   | Spec review | `scout` (haiku) | Acceptance list → MET / NOT MET |
-   | Quality review | `verifier` (sonnet, medium effort; high for high-risk steps) | Maintainability/tests → fix until ✅ |
+   | Research | parent (codegraph / Read); a `scout` only for a sweep that would bloat context | Map files; read-only |
+   | Implement | parent, main loop | TDD for this step only |
+   | Spec pass | parent, self-review | Acceptance list → MET / NOT MET / UNVERIFIED |
+   | Quality pass | parent, separate pass; one fresh `verifier` only for high-risk steps | Maintainability/tests → fix until ✅ |
    | Verify + check | **Parent only** | Real tests → `check --plan <id> --step <n> --evidence "<command>: <real result>"` → commit code+roadmap |
 
    Prefer superpowers `subagent-driven-development` when installed. **Parent only** runs

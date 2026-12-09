@@ -26,10 +26,11 @@
 
 ### [x] v0.19.0 — 100% · 19 items · shipped 2026-11-26 ([history](CHANGELOG.internal.md))
 
-### [ ] v0.20.0 — 57%
+### [ ] v0.20.0 — 60%
 - [x] **#27 Parallel-safe roadmap builds: per-item worktrees, fresh-session orchestration, pending-decision handoff and per-item token spend** `feature` — 100% ([plan](.roadmap/plans/027-parallel-safe-roadmap-builds-per-item-worktrees-fresh-session-orchestration-pending-decision-handoff-and-per-item-token-spend.md))
 - [ ] **#28 Council review: plan review and merge gate by multiple agent CLIs** `feature` — 0% ([plan](.roadmap/plans/028-council-review-plan-review-and-merge-gate-by-multiple-agent-clis.md))
 - [ ] **#58 OpenCode install target: roadmap and adversarial-review in ~/.config/opencode** `feature` — 0% ([plan](.roadmap/plans/058-opencode-install-target-roadmap-and-adversarial-review-in-config-opencode.md))
+- [x] **#70 Align rule blocks with the main-loop build default and drop dated prompt text (prompt-audit 2026-12-09)** `chore` — 100% ([plan](.roadmap/plans/070-align-rule-blocks-with-the-main-loop-build-default-and-drop-dated-prompt-text-prompt-audit-2026-12-09.md))
 
 ### [x] v0.21.0 — 100%
 - [x] **#32 Batch claims, a landed stage, and bulk check-off from claims** `feature` — 100% ([plan](.roadmap/plans/032-batch-claims-a-landed-stage-and-bulk-check-off-from-claims.md))

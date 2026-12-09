@@ -36,6 +36,9 @@ _Full work log — every item, including internal/dev work. The curated public c
 - (pending) Adds a council of installed agent CLIs that reviews each plan before build and each diff before merge.
 - (pending) OpenCode install target: roadmap and adversarial-review in ~/.config/opencode
 
+### ⚡ Improved
+- Align rule blocks with the main-loop build default and drop dated prompt text (prompt-audit 2026-12-09)
+
 ## v0.19.0 — 2026-11-26
 
 ### ✨ New

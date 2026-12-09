@@ -45,19 +45,17 @@ For each unfinished checklist step of the current item:
 | Phase | Who | What |
 |---|---|---|
 | **0. Context** | Parent | Read plan + linked Spec / Detailed plan. Extract the step + the plan's **✅ Acceptance** criteria (when present). |
-| **1. Research** | `explore` subagent (optional, may be background) | Map files/APIs; return paths + constraints. Read-only. |
-| **2. Implement** | **One** `general-purpose` subagent | TDD for this step only. Self-review. Report DONE / DONE_WITH_CONCERNS / BLOCKED. |
-| **3. Spec review** | Fresh subagent | Diff vs step + spec + Acceptance criteria. Gaps → implementer fixes → re-review until ✅. |
-| **4. Quality review** | Fresh subagent | Correctness, tests, maintainability; Acceptance "Fails if" lines are blockers. Issues → fix → re-review until ✅. |
+| **1. Research** | Parent (codegraph / Read) | Map files/APIs. A `scout` only for a sweep that would bloat context. |
+| **2. Implement** | Parent, main loop | TDD for this step only. Parallel independent steps may go to `executor` workers in separate worktrees. |
+| **3. Spec pass** | Parent, self-review | Diff vs step + spec + ✅ Acceptance: each bullet MET / NOT MET / UNVERIFIED with `path:line`. Gaps → fix → re-check. |
+| **4. Quality pass** | Parent, separate from the spec pass | Correctness, tests, maintainability; Acceptance "Fails if" lines are blockers. **High-risk steps** add one fresh `verifier` (different model). Cap fix → re-review at two loops. |
 | **5. Verify + check** | **Parent only** | Run real project build/tests. On green: `python3 <roadmap.py> check --plan <id> --step <n> --evidence "<command>: <real result>"` — the actual test output, not a guess — then commit code + roadmap together. |
 
 When `settings.buildRoles` is set in `.roadmap/config.json` (`explorer` / `implementer` /
 `specReviewer` / `qualityReviewer` → model or agent names, echoed by `orient`/`handoff`),
 apply that mapping when spawning these subagents — values are host-specific, honored best-effort.
 
-Prefer superpowers **`subagent-driven-development`** when installed — it is the same shape
-(implement → spec review → quality review per task). Else use native subagents
-(Grok: `spawn_subagent`; Claude: Task / subagents).
+Full protocol, the high-risk list and the opt-in tiered fleet: the roadmap skill's `references/quality-build.md`.
 
 ### Parallelism policy (quality over speed)
 

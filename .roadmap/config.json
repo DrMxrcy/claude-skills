@@ -1,7 +1,7 @@
 {
   "project": "claude-skills",
   "currentVersion": "0.20.0",
-  "nextId": 70,
+  "nextId": 71,
   "items": [
     {
       "id": 1,
@@ -687,6 +687,15 @@
       "version": "0.19.0",
       "file": "plans/069-plan-slugs-are-uncapped-so-stacked-follow-up-titles-can-exceed-the-255-byte-filename-limit.md",
       "audience": "internal"
+    },
+    {
+      "id": 70,
+      "slug": "align-rule-blocks-with-the-main-loop-build-default-and-drop-dated-prompt-text-prompt-audit-2026-12-09",
+      "title": "Align rule blocks with the main-loop build default and drop dated prompt text (prompt-audit 2026-12-09)",
+      "type": "chore",
+      "version": "0.20.0",
+      "file": "plans/070-align-rule-blocks-with-the-main-loop-build-default-and-drop-dated-prompt-text-prompt-audit-2026-12-09.md",
+      "audience": "internal"
     }
   ],
   "settings": {
@@ -694,7 +703,7 @@
     "gitTagOnRelease": false
   },
   "skillVersion": "0.17.0",
-  "last_seen_sha": "4b3ae62d0babc9944ed551712d2dcab1e349bbcb",
+  "last_seen_sha": "3519749e5f8a441fb399816ed7a0294e77941893",
   "versionDates": {
     "0.14.1": "2026-07-22",
     "0.14.2": "2026-07-22",
