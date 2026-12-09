@@ -130,6 +130,7 @@ Only the parent:
 2. On green: `python3 "$RM" check --plan <id> --step <n> --evidence "<command>: <real result>"`
    — paste the actual test output line you saw (e.g. `pytest -q: 312 passed`), never a guess.
    Append the review ledger in a fixed shape so it can be counted later: `verifier: <CONFIRMED|REFUTED|PARTIAL|self-review>, <n> findings, <m> acted on`. Measurement: `grep -hoE 'verifier: [A-Za-z-]+, [0-9]+ findings, [0-9]+ acted on' .roadmap/plans/*.md` tallies review quality per batch — the number that decides whether the review tier and effort stay as configured.
+   On the item's last step, also append what the item cost where the host shows it (`cost: <tokens or $> for <n> steps`, e.g. from Claude Code's `/cost`); without it, no change to the loop, the review tier or effort can be judged by cost per completed item.
 3. **Micro-commit code + roadmap immediately** (one commit per checked step).
    This is what makes rate-limits safe: the next agent only loses uncommitted
    in-flight work, never completed steps.

@@ -46,16 +46,28 @@ PY
 (.claude/caveman-level) — already active and persisted; no action needed. Subagent \
 briefs: caveman-terse prose; code, commands, paths, and errors stay verbatim."
 else
-  context="Caveman plugin active — current level: '${level}' (a session-start default \
-unless the user chose it). Per the orchestration policy, decide the level NOW by \
-session shape, before other work: ultra for orchestration-heavy sessions \
-(multi-agent build chains, --auto runs, bulk sweeps), full for ordinary mixed work, \
-lite when the user reads agent reports directly. Announcing is NOT setting: invoke \
-the caveman skill with the chosen level AND persist it \
-(printf '<level>' > ~/.claude/.caveman-active), then state the choice in one line. \
-Tip: pin a per-project default in .claude/caveman-level to skip this decision. \
-Compression applies to prose only; code, commands, paths, and errors stay verbatim."
+  context="Caveman level is '${level}' (the plugin's default unless the user chose it). \
+If the user hasn't set one, pick ultra for orchestration-heavy sessions, full for \
+mixed work, lite when the user reads agent reports directly, and persist it with \
+printf '<level>' > ~/.claude/.caveman-active. A project can pin it in \
+.claude/caveman-level instead. Compression applies to prose only; code, commands, \
+paths, and errors stay verbatim."
 fi
+
+# SessionStart also fires on resume, clear and compact. The level is already set
+# and in the conversation then, so only a fresh session gets the context.
+src="startup"
+if [ ! -t 0 ]; then
+  src="$(python3 -c '
+import json, select, sys
+try:
+    r, _, _ = select.select([sys.stdin], [], [], 0.2)
+    print(json.loads(sys.stdin.read() or "{}").get("source", "startup") if r else "startup")
+except Exception:
+    print("startup")
+' 2>/dev/null || echo startup)"
+fi
+[ "$src" = "startup" ] || exit 0
 
 python3 - "$context" 2>/dev/null <<'PY' || printf '%s\n' "$context"
 import json, sys

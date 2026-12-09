@@ -38,6 +38,7 @@ _Full work log — every item, including internal/dev work. The curated public c
 
 ### ⚡ Improved
 - Align rule blocks with the main-loop build default and drop dated prompt text (prompt-audit 2026-12-09)
+- Harness-audit fixes: caveman hook injects only on a fresh session, reviewer prompt drops grader wording, refreshed review-panel probe, cost line in the build ledger
 
 ## v0.19.0 — 2026-11-26
 

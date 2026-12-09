@@ -1,7 +1,7 @@
 {
   "project": "claude-skills",
   "currentVersion": "0.20.0",
-  "nextId": 71,
+  "nextId": 72,
   "items": [
     {
       "id": 1,
@@ -696,6 +696,15 @@
       "version": "0.20.0",
       "file": "plans/070-align-rule-blocks-with-the-main-loop-build-default-and-drop-dated-prompt-text-prompt-audit-2026-12-09.md",
       "audience": "internal"
+    },
+    {
+      "id": 71,
+      "slug": "harness-audit-fixes-caveman-hook-injects-only-on-a-fresh-session-reviewer-prompt-drops-grader-wording-refreshed-review",
+      "title": "Harness-audit fixes: caveman hook injects only on a fresh session, reviewer prompt drops grader wording, refreshed review-panel probe, cost line in the build ledger",
+      "type": "chore",
+      "version": "0.20.0",
+      "file": "plans/071-harness-audit-fixes-caveman-hook-injects-only-on-a-fresh-session-reviewer-prompt-drops-grader-wording-refreshed-review.md",
+      "audience": "internal"
     }
   ],
   "settings": {
@@ -703,7 +712,7 @@
     "gitTagOnRelease": false
   },
   "skillVersion": "0.17.0",
-  "last_seen_sha": "3519749e5f8a441fb399816ed7a0294e77941893",
+  "last_seen_sha": "b37ae3a3802fcdaf741127b1a7d48c3360017de8",
   "versionDates": {
     "0.14.1": "2026-07-22",
     "0.14.2": "2026-07-22",

@@ -261,7 +261,24 @@ def test_caveman_hook_sets_level_from_project_preference(tmp_path):
     res = subprocess.run(["bash", str(hook)], env=env, cwd=tmp_path,
                          capture_output=True, text=True)
     assert (home / ".claude/.caveman-active").read_text() == "full"
-    assert "decide the level NOW" in res.stdout
+    assert "If the user hasn't set one" in res.stdout
+
+
+def test_caveman_hook_injects_only_on_startup(tmp_path):
+    _run(tmp_path, "--project", "--only=agent")
+    hook = tmp_path / ".claude/skills/agent/hooks/caveman-level.sh"
+    home = tmp_path / "fakehome"
+    (home / ".claude").mkdir(parents=True)
+    (home / ".claude/.caveman-active").write_text("full")
+    (tmp_path / ".claude/caveman-level").write_text("ultra\n")
+    env = {**os.environ, "HOME": str(home), "CLAUDE_PROJECT_DIR": str(tmp_path)}
+    for source, injected in (("startup", True), ("resume", False), ("compact", False)):
+        res = subprocess.run(["bash", str(hook)], env=env, cwd=tmp_path, capture_output=True,
+                             text=True, input=json.dumps({"source": source}))
+        assert res.returncode == 0, res.stderr
+        assert ("project preference" in res.stdout) is injected, source
+    # the preference is still applied on a resume
+    assert (home / ".claude/.caveman-active").read_text() == "ultra"
 
 
 def test_retired_explore_agent_removed_on_install(tmp_path):
